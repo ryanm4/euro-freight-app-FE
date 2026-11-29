@@ -55,6 +55,7 @@ interface ActualMeasurementRow {
   uom: string
   cbm: string
   volume: string
+  weight: string
 }
 
 export default function GoodsReceiveNoteForm() {
@@ -85,6 +86,7 @@ export default function GoodsReceiveNoteForm() {
     height: "",
     total: "",
     uom: "cm",
+    weight: "",
   }
 
   const [actualMeasurements, setActualMeasurements] = useState<
@@ -282,7 +284,7 @@ export default function GoodsReceiveNoteForm() {
   }, [actualMeasurements])
 
   const updateActualDraftField = (
-    field: "length" | "width" | "height" | "total" | "uom",
+    field: "length" | "width" | "height" | "total" | "uom" | "weight",
     value: string
   ) => {
     setActualDraft((prev) => ({ ...prev, [field]: value }))
@@ -294,10 +296,12 @@ export default function GoodsReceiveNoteForm() {
       actualDraft.width !== "" &&
       actualDraft.height !== "" &&
       actualDraft.total !== "" &&
+      actualDraft.weight !== "" &&
       Number(actualDraft.length) > 0 &&
       Number(actualDraft.width) > 0 &&
       Number(actualDraft.height) > 0 &&
-      Number(actualDraft.total) > 0
+      Number(actualDraft.total) > 0 &&
+      Number(actualDraft.weight) > 0
     )
   }, [actualDraft])
 
@@ -1089,6 +1093,25 @@ export default function GoodsReceiveNoteForm() {
                 />
               </div>
 
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Label
+                  htmlFor="actual-draft-total"
+                  className="text-xs font-medium text-foreground"
+                >
+                  Weight (kg)
+                </Label>
+                <Input
+                  id="actual-draft-total"
+                  placeholder="Total Weight (kg)"
+                  value={actualDraft.weight}
+                  onChange={(e) =>
+                    updateActualDraftField("weight", e.target.value)
+                  }
+                  onKeyDown={handleActualDraftKeyDown}
+                  className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
+                />
+              </div>
+
               <Button
                 onClick={handleAddActualMeasurement}
                 disabled={!isActualDraftValid}
@@ -1122,6 +1145,9 @@ export default function GoodsReceiveNoteForm() {
                       Volume Weight (kg)
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
+                      Weight (kg)
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
                       UOM
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
@@ -1153,6 +1179,9 @@ export default function GoodsReceiveNoteForm() {
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.volume}
+                        </TableCell>
+                        <TableCell className="text-sm text-zinc-300">
+                          {row.weight}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.uom}

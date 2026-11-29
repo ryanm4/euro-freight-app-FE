@@ -73,6 +73,7 @@ interface ActualMeasurementRow {
   uom: string
   cbm: string
   volume: string
+  weight: string
 }
 
 interface GdnMeasurementRow {
@@ -140,6 +141,7 @@ export default function GRNEdit() {
     width: "",
     height: "",
     total: "",
+    weight: "",
     uom: "cm",
   }
 
@@ -155,6 +157,7 @@ export default function GRNEdit() {
     queryFn: () => fetchGoodsReceiveNoteById(id),
     enabled: !!id,
   })
+  const grnData = grnRes?.data?.data ?? grnRes?.data ?? grnRes
 
   const { data } = useQuery({
     queryKey: ["clients"],
@@ -190,8 +193,8 @@ export default function GRNEdit() {
 
   // --- Linked GDN + its measurements (added) ---
   const linkedGdn = useMemo(() => {
-    return grnRes?.data?.gdns?.[0] ?? null
-  }, [grnRes])
+    return grnData?.gdns?.[0] ?? null
+  }, [grnData])
 
   const gdnMeasurements: GdnMeasurementRow[] = useMemo(() => {
     return linkedGdn?.measurements ?? []
@@ -252,7 +255,7 @@ export default function GRNEdit() {
 
   const linkedRows: PackingListRow[] = useMemo(() => {
     return (
-      (grnRes?.data?.gdns ?? grnRes?.data?.packing_lists)?.map((gdn: any) => ({
+      (grnData?.gdns ?? grnData?.packing_lists)?.map((gdn: any) => ({
         id: gdn.id,
         gdnNo: gdn.gdn_no ?? `GDN-${gdn.id}`,
         documentDate: gdn.date
@@ -271,14 +274,14 @@ export default function GRNEdit() {
               total + Number(packingList.total_quantity ?? 0),
             0
           ) ??
-          (grnRes?.data?.packing_lists ?? []).reduce(
+          (grnData?.packing_lists ?? []).reduce(
             (total: number, packingList: any) =>
               total + Number(packingList.total_quantity ?? 0),
             0
           ),
       })) ?? []
     )
-  }, [grnRes])
+  }, [grnData])
 
   const rows: PackingListRow[] = useMemo(() => {
     const merged = [...linkedRows]
@@ -392,7 +395,7 @@ export default function GRNEdit() {
   }, [actualMeasurements])
 
   const updateActualDraftField = (
-    field: "length" | "width" | "height" | "total" | "uom",
+    field: "length" | "width" | "height" | "total" | "uom" | "weight",
     value: string
   ) => {
     setActualDraft((prev) => ({ ...prev, [field]: value }))
@@ -446,8 +449,8 @@ export default function GRNEdit() {
 
   // Hydrate all form state from the fetched GRN, once, when it arrives.
   useEffect(() => {
-    if (hasHydrated || !grnRes?.data) return
-    const grn = grnRes.data
+    if (hasHydrated || !grnData) return
+    const grn = grnData
 
     // client_id / manufacture_id / forwarder_id come back as NAME strings
     // from this endpoint (mislabeled by the backend), not numeric IDs —
@@ -498,12 +501,13 @@ export default function GRNEdit() {
         uom: (m.uom ?? "cm").toLowerCase(),
         cbm: String(m.cbm ?? "0"),
         volume: String(m.volume ?? "0"),
+        weight: String(m.weight ?? ""),
       })) ?? []
     )
 
     setHasHydrated(true)
   }, [
-    grnRes,
+    grnData,
     hasHydrated,
     clientOptions,
     forwarderOptions,
@@ -578,7 +582,7 @@ export default function GRNEdit() {
     <div className="mx-6 mb-6 space-y-5">
       <div className="mt-3">
         <PageTitleWithBreadcrumb
-          title={`GRN-${grnRes?.data?.id ?? ""}`}
+          title={`GRN-${grnData?.id ?? ""}`}
           breadcrumbs={[
             { title: "Dashboard", href: "/dashboard" },
             { title: "Goods Receive Notes", href: "/grn" },
@@ -1246,6 +1250,25 @@ export default function GRNEdit() {
                   />
                 </div>
 
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Label
+                    htmlFor="actual-draft-total"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Weight (kg)
+                  </Label>
+                  <Input
+                    id="actual-draft-total"
+                    placeholder="Total Weight"
+                    value={actualDraft.weight}
+                    onChange={(e) =>
+                      updateActualDraftField("weight", e.target.value)
+                    }
+                    onKeyDown={handleActualDraftKeyDown}
+                    className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
+                  />
+                </div>
+
                 <Button
                   onClick={handleAddActualMeasurement}
                   disabled={!isActualDraftValid}
@@ -1282,6 +1305,9 @@ export default function GRNEdit() {
                         Volume (m³)
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
+                        Weight (kg)
+                      </TableHead>
+                      <TableHead className="text-xs font-medium text-zinc-400">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -1305,6 +1331,7 @@ export default function GRNEdit() {
                           <TableCell className="text-sm text-zinc-300">
                             {row.total}
                           </TableCell>
+
                           <TableCell className="text-sm text-zinc-300">
                             {row.uom}
                           </TableCell>
@@ -1313,6 +1340,9 @@ export default function GRNEdit() {
                           </TableCell>
                           <TableCell className="text-sm text-zinc-300">
                             {row.volume}
+                          </TableCell>
+                          <TableCell className="text-sm text-zinc-300">
+                            {row.weight}
                           </TableCell>
                           <TableCell>
                             <button

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 
@@ -10,6 +10,7 @@ import { fetchGRNs } from "@/lib/api/goods_receive_notes"
 import { fetchShipmentById, updateShipment } from "@/lib/api/shipments"
 
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -58,6 +59,8 @@ export default function ShipmentEdit() {
 
   const [mode, setMode] = useState<Mode>("")
   const [isPending, setIsPending] = useState(false)
+  const [isFinalPlaceEditable, setIsFinalPlaceEditable] = useState(false)
+  const hasManuallyChangedGRNs = useRef(false)
   const [selectedGRNIds, setSelectedGRNIds] = useState<Set<number>>(new Set())
 
   const [formData, setFormData] = useState({
@@ -226,16 +229,19 @@ export default function ShipmentEdit() {
       setFormData((prev) => ({
         ...prev,
         destination: autoDestination,
-        final_place_of_delivery: autoDestination,
+        ...(!hasManuallyChangedGRNs.current || isFinalPlaceEditable
+          ? {}
+          : { final_place_of_delivery: autoDestination }),
       }))
     }
-  }, [selectedGRNIds, grns])
+  }, [selectedGRNIds, grns, isFinalPlaceEditable])
 
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
   const handleModeChange = (v: Mode) => {
+    hasManuallyChangedGRNs.current = true
     setMode(v)
     setSelectedGRNIds(new Set())
   }
@@ -244,6 +250,7 @@ export default function ShipmentEdit() {
     setSelectedGRNIds((prev) => {
       // Allow unselecting
       if (prev.has(id)) {
+        hasManuallyChangedGRNs.current = true
         const next = new Set(prev)
         next.delete(id)
         return next
@@ -293,6 +300,7 @@ export default function ShipmentEdit() {
         }
       }
 
+      hasManuallyChangedGRNs.current = true
       return new Set([...prev, id])
     })
   }
@@ -721,9 +729,38 @@ export default function ShipmentEdit() {
                     id="final-place-of-delivery"
                     placeholder="Destination"
                     value={formData.final_place_of_delivery}
-                    className={`${inputClass} cursor-not-allowed border-zinc-700 bg-[#0A0A0A] font-medium text-zinc-100 opacity-100`}
-                    readOnly
+                    onChange={(e) =>
+                      handleChange("final_place_of_delivery", e.target.value)
+                    }
+                    className={`${inputClass} border-zinc-700 bg-[#0A0A0A] font-medium text-zinc-100 ${userType === "admin" && isFinalPlaceEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                    readOnly={userType !== "admin" || !isFinalPlaceEditable}
                   />
+                  {userType === "admin" && (
+                    <Label
+                      htmlFor="edit-final-place-of-delivery"
+                      className="flex items-center gap-2 text-xs text-zinc-400"
+                    >
+                      <Checkbox
+                        id="edit-final-place-of-delivery"
+                        checked={isFinalPlaceEditable}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            if (
+                              window.confirm(
+                                "This value is automatically populated from the selected GRNs. Are you sure you want to edit it?"
+                              )
+                            ) {
+                              setIsFinalPlaceEditable(true)
+                            }
+                            return
+                          }
+
+                          setIsFinalPlaceEditable(false)
+                        }}
+                      />
+                      Allow editing final place of delivery
+                    </Label>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">

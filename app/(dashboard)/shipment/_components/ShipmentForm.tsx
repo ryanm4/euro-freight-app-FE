@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getUserType } from "@/hooks/common-hooks"
@@ -38,6 +39,7 @@ export default function ShipmentForm() {
   const [originPort, setOriginPort] = useState("")
   const [dischargePort, setDischargePort] = useState("")
   const [finalPlaceOfDelivery, setFinalPlaceOfDelivery] = useState("")
+  const [isFinalPlaceEditable, setIsFinalPlaceEditable] = useState(false)
   const [etdColombo, setEtdColombo] = useState("")
   const [etaDischargePort, setEtaDischargePort] = useState("")
   const [etaFinalDeliveryPlace, setEtaFinalDeliveryPlace] = useState("")
@@ -97,6 +99,7 @@ export default function ShipmentForm() {
     if (selectedGRNIds.size === 0) {
       setDestination("")
       setFinalPlaceOfDelivery("")
+      setIsFinalPlaceEditable(false)
       return
     }
 
@@ -112,8 +115,10 @@ export default function ShipmentForm() {
 
     const autoDestination = shipTos.join(", ")
     setDestination(autoDestination)
-    setFinalPlaceOfDelivery(autoDestination)
-  }, [selectedGRNIds, grns])
+    if (!isFinalPlaceEditable) {
+      setFinalPlaceOfDelivery(autoDestination)
+    }
+  }, [selectedGRNIds, grns, isFinalPlaceEditable])
 
   const toggleGrnRow = (id: number) => {
     setSelectedGRNIds((prev) => {
@@ -554,9 +559,37 @@ export default function ShipmentForm() {
                   id="final-place-of-delivery"
                   placeholder="Destination"
                   value={finalPlaceOfDelivery}
-                  className={`${inputClass} cursor-not-allowed font-medium text-zinc-100 opacity-100 bg-[#0A0A0A] border-zinc-700`}
-                  readOnly
+                  onChange={(e) => setFinalPlaceOfDelivery(e.target.value)}
+                  className={`${inputClass} font-medium text-zinc-100 ${userType === "admin" && isFinalPlaceEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                  readOnly={userType !== "admin" || !isFinalPlaceEditable}
                 />
+                {userType === "admin" && (
+                  <Label
+                    htmlFor="edit-final-place-of-delivery"
+                    className="flex items-center gap-2 text-xs text-zinc-400"
+                  >
+                    <Checkbox
+                      id="edit-final-place-of-delivery"
+                      checked={isFinalPlaceEditable}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          if (
+                            window.confirm(
+                              "This value is automatically populated from the selected GRNs. Are you sure you want to edit it?"
+                            )
+                          ) {
+                            setIsFinalPlaceEditable(true)
+                          }
+                          return
+                        }
+
+                        setIsFinalPlaceEditable(false)
+                        setFinalPlaceOfDelivery(destination)
+                      }}
+                    />
+                    Allow editing final place of delivery
+                  </Label>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">

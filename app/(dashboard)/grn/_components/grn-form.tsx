@@ -1104,25 +1104,25 @@ export default function GoodsReceiveNoteForm() {
                 <TableHeader>
                   <TableRow className="border-neutral-700 hover:bg-transparent">
                     <TableHead className="text-xs font-medium text-zinc-400">
-                      Length
-                    </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
-                      Width
-                    </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
-                      Height
-                    </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
                       Packages
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
-                      UOM
+                      Length ({actualMeasurements[0]?.uom})
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
+                      Width ({actualMeasurements[0]?.uom})
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
+                      Height ({actualMeasurements[0]?.uom})
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       CBM (m³)
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Volume Weight (kg)
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
+                      UOM
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Actions
@@ -1137,6 +1137,9 @@ export default function GoodsReceiveNoteForm() {
                         className="border-neutral-800 hover:bg-neutral-800/40"
                       >
                         <TableCell className="text-sm text-zinc-300">
+                          {row.total}
+                        </TableCell>
+                        <TableCell className="text-sm text-zinc-300">
                           {row.length}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
@@ -1146,22 +1149,19 @@ export default function GoodsReceiveNoteForm() {
                           {row.height}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
-                          {row.total}
-                        </TableCell>
-                        <TableCell className="text-sm text-zinc-300">
-                          {row.uom}
-                        </TableCell>
-                        <TableCell className="text-sm text-zinc-300">
                           {row.cbm}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.volume}
                         </TableCell>
+                        <TableCell className="text-sm text-zinc-300">
+                          {row.uom}
+                        </TableCell>
                         <TableCell>
                           <button
                             type="button"
                             onClick={() => removeActualMeasurement(row.id)}
-                            className="flex items-center justify-center rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 p-2 text-red-600 dark:text-red-400 transition-colors hover:bg-red-100 dark:hover:bg-neutral-700"
+                            className="flex items-center justify-center rounded-md border border-neutral-300 bg-neutral-100 p-2 text-red-600 transition-colors hover:bg-red-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-red-400 dark:hover:bg-neutral-700"
                           >
                             <IconTrash size={15} />
                           </button>

@@ -60,7 +60,7 @@ import {
 import { fetchClients } from "@/lib/api/clients"
 import { fetchDrivers } from "@/lib/api/drivers"
 import { createGoodsDispatchNote } from "@/lib/api/goods_dispatch_notes"
-import { fetchPackingLists } from "@/lib/api/packing_lists"
+import { fetchPackingListsByType } from "@/lib/api/packing_lists"
 import { fetchWharfStaff } from "@/lib/api/wharf_staff"
 import { getUserType } from "@/hooks/common-hooks"
 import { UserRole } from "@/lib/enums/user-role"
@@ -72,11 +72,20 @@ import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 const DISPATCH_LOCATION_OPTIONS = [
-  { label: "Airport – Katunayaka (Air)", value: "Katunayaka Airport" },
-  { label: "Sea Port – Colombo Port (FCL)", value: "Colombo Port" },
+  {
+    label: "Airport – Katunayaka (Air)",
+    value: "Katunayaka Airport",
+    dispatchType: "air",
+  },
+  {
+    label: "Sea Port – Colombo Port (FCL)",
+    value: "Colombo Port",
+    dispatchType: "fcl",
+  },
   {
     label: "Consolidator's Warehouse – ACE Yard (LCL)",
     value: "ACE Yard",
+    dispatchType: "lcl",
   },
 ]
 
@@ -138,16 +147,21 @@ export default function GoodsDispatchNoteForm() {
 
   const [selectedRows, setSelectedRows] = useState<number[]>([])
   const userType = getUserType()
-  const packingListType = userType === "admin" ? undefined : userType
 
   const { data } = useQuery({
     queryKey: ["clients"],
     queryFn: fetchClients,
   })
 
+  const selectedDispatchLocation = DISPATCH_LOCATION_OPTIONS.find(
+    (option) => option.value === deliveredTo
+  )
+  const packingListType = selectedDispatchLocation?.dispatchType
+
   const { data: packingLists } = useQuery({
-    queryKey: ["packingLists", "completed", packingListType],
-    queryFn: () => fetchPackingLists("completed", packingListType),
+    queryKey: ["packingLists", "completed", deliveredTo, packingListType],
+    queryFn: () => fetchPackingListsByType("completed", packingListType),
+    enabled: !!packingListType,
   })
 
   const { data: driversData } = useQuery({
@@ -783,7 +797,13 @@ export default function GoodsDispatchNoteForm() {
               <Label className="text-xs font-medium text-foreground">
                 Delivered To
               </Label>
-              <Select value={deliveredTo} onValueChange={setDeliveredTo}>
+              <Select
+                value={deliveredTo}
+                onValueChange={(value) => {
+                  setDeliveredTo(value)
+                  setSelectedRows([])
+                }}
+              >
                 <SelectTrigger className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500">
                   <SelectValue placeholder="Choose Delivered To Location" />
                 </SelectTrigger>

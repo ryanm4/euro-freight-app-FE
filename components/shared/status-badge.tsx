@@ -37,6 +37,9 @@ const statusStyles: Record<string, string> = {
     "SHIPMENT OPEN": "border-red-200 bg-red-50 text-red-800 hover:bg-red-100",
     "HBL OPEN": "border-red-200 bg-red-50 text-red-800 hover:bg-red-100",
     "CONFIRMED": "border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100",
+    "AIR": "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100",
+    "FCL": "border-violet-200 bg-violet-50 text-violet-800 hover:bg-violet-100",
+    "LCL": "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",
 
     // Job Ticket specific
     "MATERIALS REQUESTED": "border-yellow-200 bg-yellow-50 text-yellow-800 hover:bg-yellow-100",

@@ -45,6 +45,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 import { fetchClients } from "@/lib/api/clients"
+import { port_codes } from "@/config/enum"
 import { SHIPPING_MODE_OPTIONS } from "@/lib/constants"
 import { UserRole } from "@/lib/enums/user-role"
 import { cn } from "@/lib/utils"
@@ -151,6 +152,16 @@ export default function PackingListForm({
     defaultValues: baseDefaultValues,
     shouldUnregister: false,
   })
+  const shippingMode = form.watch("shipping_mode")
+  const shipToPortType =
+    shippingMode === "AIR"
+      ? "AIR"
+      : shippingMode === "FCL" || shippingMode === "LCL"
+        ? "SEA"
+        : undefined
+  const shipToOptions = port_codes.filter(
+    (port) => port.type === shipToPortType
+  )
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -727,11 +738,22 @@ export default function PackingListForm({
                   <FormItem className="flex flex-col">
                     <FormLabel className="mb-1">Ship To</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Enter Ship To"
-                        {...field}
-                        className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
-                      />
+                      <Select
+                        value={field.value || ""}
+                        onValueChange={field.onChange}
+                        disabled={!shippingMode}
+                      >
+                        <SelectTrigger className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500">
+                          <SelectValue placeholder="Select Ship To" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
+                          {shipToOptions.map((port) => (
+                            <SelectItem key={port.id} value={port.code}>
+                              {port.code}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -743,7 +765,29 @@ export default function PackingListForm({
                     <Select
                       key={field.value}
                       value={field.value || ""}
-                      onValueChange={field.onChange}
+                      onValueChange={(value) => {
+                        const nextPortType =
+                          value === "AIR"
+                            ? "AIR"
+                            : value === "FCL" || value === "LCL"
+                              ? "SEA"
+                              : undefined
+                        const currentShipTo = form.getValues("ship_to")
+                        if (
+                          currentShipTo &&
+                          !port_codes.some(
+                            (port) =>
+                              port.code === currentShipTo &&
+                              port.type === nextPortType
+                          )
+                        ) {
+                          form.setValue("ship_to", "", {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
+                        field.onChange(value)
+                      }}
                     >
                       <SelectTrigger className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500">
                         <SelectValue placeholder="Select Shipping Mode" />

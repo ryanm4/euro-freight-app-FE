@@ -393,6 +393,10 @@ export default function GoodsDispatchNoteForm() {
   }, [selectedPackingListRows])
 
   const handleSave = async () => {
+    if (!customDocStatus) {
+      alert("Please select a Custom Doc Status.")
+      return
+    }
     if (!derivedClient || !derivedForwarder) {
       alert(
         "Please select at least one packing list to derive Client and Forwarder."

@@ -44,8 +44,8 @@ import { useEffect, useMemo, useState } from "react"
 import { fetchShipments } from "@/lib/api/shipments"
 import ShipmentSelectionTable from "../../_components/ShipmentSelectionTable"
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
-import { port_codes } from "@/config/enum"
 import { getUserType } from "@/hooks/common-hooks"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 
 interface Port {
   id: number
@@ -136,8 +136,20 @@ export default function HBLHABWEdit() {
     new Set()
   )
   const [ports, setPorts] = useState<Port[]>([{ id: 1, value: "" }])
-  const airDestinationOptions = port_codes.filter((port) => port.type === "AIR")
-  const seaPortOptions = port_codes.filter((port) => port.type === "SEA")
+  const {
+    data: destinationCodes = [],
+    isLoading: isLoadingDestinationCodes,
+    isError: isDestinationCodesError,
+  } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+  const airDestinationOptions = destinationCodes.filter(
+    (port) => port.type === "AIR"
+  )
+  const seaPortOptions = destinationCodes.filter(
+    (port) => port.type === "SEA"
+  )
   const selectedAirDestination =
     airDestinationOptions.find(
       (port) =>
@@ -1075,13 +1087,23 @@ export default function HBLHABWEdit() {
                   <Select
                     value={selectedAirDestination}
                     onValueChange={setDestination}
-                    disabled={!isAirDestinationEditable}
+                    disabled={
+                      !isAirDestinationEditable ||
+                      isLoadingDestinationCodes ||
+                      isDestinationCodesError
+                    }
                   >
                     <SelectTrigger
                       id="air-destination"
                       className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100"
                     >
-                      <SelectValue placeholder="Select destination" />
+                      <SelectValue
+                        placeholder={
+                          isLoadingDestinationCodes
+                            ? "Loading destination codes..."
+                            : "Select destination"
+                        }
+                      />
                     </SelectTrigger>
                     <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                       {destination &&
@@ -1100,6 +1122,11 @@ export default function HBLHABWEdit() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {isDestinationCodesError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      Failed to load destination codes.
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1251,13 +1278,23 @@ export default function HBLHABWEdit() {
                   <Select
                     value={selectedDischargePort}
                     onValueChange={setDischargePort}
-                    disabled={!isDischargePortEditable}
+                    disabled={
+                      !isDischargePortEditable ||
+                      isLoadingDestinationCodes ||
+                      isDestinationCodesError
+                    }
                   >
                     <SelectTrigger
                       id="discharge-port"
                       className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100"
                     >
-                      <SelectValue placeholder="Select discharge port" />
+                      <SelectValue
+                        placeholder={
+                          isLoadingDestinationCodes
+                            ? "Loading destination codes..."
+                            : "Select discharge port"
+                        }
+                      />
                     </SelectTrigger>
                     <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                       {currentDischargePort &&
@@ -1276,6 +1313,11 @@ export default function HBLHABWEdit() {
                       ))}
                     </SelectContent>
                   </Select>
+                  {isDestinationCodesError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      Failed to load destination codes.
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">

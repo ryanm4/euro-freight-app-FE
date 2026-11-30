@@ -15,9 +15,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { port_codes } from "@/config/enum"
 import { createBillOfLading } from "@/lib/api/bill_of_lading"
 import { fetchClients } from "@/lib/api/clients"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchShipments } from "@/lib/api/shipments"
 import { UserRole } from "@/lib/enums/user-role"
 import { cn } from "@/lib/utils"
@@ -93,8 +93,20 @@ export default function HBLHABWForm() {
   )
 
   const [ports, setPorts] = useState<Port[]>([{ id: 1, value: "" }])
-  const airDestinationOptions = port_codes.filter((port) => port.type === "AIR")
-  const seaPortOptions = port_codes.filter((port) => port.type === "SEA")
+  const {
+    data: destinationCodes = [],
+    isLoading: isLoadingDestinationCodes,
+    isError: isDestinationCodesError,
+  } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+  const airDestinationOptions = destinationCodes.filter(
+    (port) => port.type === "AIR"
+  )
+  const seaPortOptions = destinationCodes.filter(
+    (port) => port.type === "SEA"
+  )
   const selectedAirDestination =
     airDestinationOptions.find(
       (port) =>
@@ -859,12 +871,21 @@ export default function HBLHABWForm() {
                     <Select
                       value={selectedAirDestination}
                       onValueChange={setDestination}
+                      disabled={
+                        isLoadingDestinationCodes || isDestinationCodesError
+                      }
                     >
                       <SelectTrigger
                         id="air-destination"
                         className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100"
                       >
-                        <SelectValue placeholder="Select destination" />
+                        <SelectValue
+                          placeholder={
+                            isLoadingDestinationCodes
+                              ? "Loading destination codes..."
+                              : "Select destination"
+                          }
+                        />
                       </SelectTrigger>
                       <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                         {destination &&
@@ -883,6 +904,11 @@ export default function HBLHABWForm() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {isDestinationCodesError && (
+                      <p role="alert" className="text-xs text-destructive">
+                        Failed to load destination codes.
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">
@@ -1011,12 +1037,21 @@ export default function HBLHABWForm() {
                     <Select
                       value={selectedDischargePort}
                       onValueChange={setDischargePort}
+                      disabled={
+                        isLoadingDestinationCodes || isDestinationCodesError
+                      }
                     >
                       <SelectTrigger
                         id="discharge-port"
                         className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100"
                       >
-                        <SelectValue placeholder="Select discharge port" />
+                        <SelectValue
+                          placeholder={
+                            isLoadingDestinationCodes
+                              ? "Loading destination codes..."
+                              : "Select discharge port"
+                          }
+                        />
                       </SelectTrigger>
                       <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                         {currentDischargePort &&
@@ -1035,6 +1070,11 @@ export default function HBLHABWForm() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {isDestinationCodesError && (
+                      <p role="alert" className="text-xs text-destructive">
+                        Failed to load destination codes.
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">

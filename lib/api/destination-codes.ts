@@ -3,10 +3,23 @@ import {
   DestinationCodePayload,
 } from "@/modules/destination-codes/types"
 
-export async function fetchDestinationCodes() {
+export async function fetchDestinationCodes(): Promise<DESTINATION_CODE[]> {
   const res = await fetch("/api/port-codes")
   if (!res.ok) throw new Error("Failed to fetch destination codes")
-  return res.json()
+
+  const response: unknown = await res.json()
+  const codes =
+    Array.isArray(response)
+      ? response
+      : typeof response === "object" &&
+          response !== null &&
+          "data" in response &&
+          Array.isArray(response.data)
+        ? response.data
+        : null
+
+  if (!codes) throw new Error("Unexpected destination code list response")
+  return codes as DESTINATION_CODE[]
 }
 
 export async function fetchDestinationCodeById(

@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTheme } from "next-themes"
 import * as React from "react"
 
 import { NavMain } from "@/components/nav-main"
@@ -31,6 +32,8 @@ import {
   IconUserCog,
   IconUsers,
   IconUsersGroup,
+  IconMoon,
+  IconSun,
 } from "@tabler/icons-react"
 
 // This is sample data.
@@ -121,6 +124,35 @@ function getStoredUserSnapshot() {
   return sessionStorage.getItem("user")
 }
 
+function ThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const [mounted, setMounted] = React.useState(false)
+
+  React.useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const isDark = resolvedTheme !== "light"
+  const label = `Switch to ${isDark ? "light" : "dark"} mode`
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          type="button"
+          tooltip={label}
+          aria-label={label}
+          aria-pressed={isDark}
+          onClick={() => setTheme(isDark ? "light" : "dark")}
+        >
+          {isDark ? <IconMoon /> : <IconSun />}
+          <span>{mounted ? `${isDark ? "Dark" : "Light"} mode` : "Theme"}</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
   const storedUser = React.useSyncExternalStore(
@@ -204,6 +236,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={navMainWithActiveState} />
       </SidebarContent>
       <SidebarFooter>
+        <ThemeToggle />
         <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />

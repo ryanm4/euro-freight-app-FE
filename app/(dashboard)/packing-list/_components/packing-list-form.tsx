@@ -45,7 +45,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 import { fetchClients } from "@/lib/api/clients"
-import { port_codes } from "@/config/enum"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { SHIPPING_MODE_OPTIONS } from "@/lib/constants"
 import { UserRole } from "@/lib/enums/user-role"
 import { cn } from "@/lib/utils"
@@ -159,7 +159,15 @@ export default function PackingListForm({
       : shippingMode === "FCL" || shippingMode === "LCL"
         ? "SEA"
         : undefined
-  const shipToOptions = port_codes.filter(
+  const {
+    data: destinationCodes = [],
+    isLoading: isLoadingDestinationCodes,
+    isError: isDestinationCodesError,
+  } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+  const shipToOptions = destinationCodes.filter(
     (port) => port.type === shipToPortType
   )
 
@@ -741,10 +749,20 @@ export default function PackingListForm({
                       <Select
                         value={field.value || ""}
                         onValueChange={field.onChange}
-                        disabled={!shippingMode}
+                        disabled={
+                          !shippingMode ||
+                          isLoadingDestinationCodes ||
+                          isDestinationCodesError
+                        }
                       >
                         <SelectTrigger className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500">
-                          <SelectValue placeholder="Select Ship To" />
+                          <SelectValue
+                            placeholder={
+                              isLoadingDestinationCodes
+                                ? "Loading destination codes..."
+                                : "Select Ship To"
+                            }
+                          />
                         </SelectTrigger>
                         <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                           {shipToOptions.map((port) => (
@@ -755,6 +773,11 @@ export default function PackingListForm({
                         </SelectContent>
                       </Select>
                     </FormControl>
+                    {isDestinationCodesError && (
+                      <p role="alert" className="text-xs text-destructive">
+                        Failed to load destination codes.
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 ))}
@@ -775,7 +798,7 @@ export default function PackingListForm({
                         const currentShipTo = form.getValues("ship_to")
                         if (
                           currentShipTo &&
-                          !port_codes.some(
+                          !destinationCodes.some(
                             (port) =>
                               port.code === currentShipTo &&
                               port.type === nextPortType

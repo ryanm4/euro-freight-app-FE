@@ -12,31 +12,17 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { fetchDestinationCodes } from "@/lib/api/destination-codes"
-import { DESTINATION_CODE } from "@/modules/destination-codes/types"
 import { IconPencil, IconPlus, IconSearch } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
-
-function parseDestinationCodes(response: unknown): DESTINATION_CODE[] {
-  if (Array.isArray(response)) return response as DESTINATION_CODE[]
-  if (
-    typeof response === "object" &&
-    response !== null &&
-    "data" in response &&
-    Array.isArray(response.data)
-  ) {
-    return response.data as DESTINATION_CODE[]
-  }
-  throw new Error("Unexpected destination code list response")
-}
 
 export default function DestinationCodesPage() {
   const router = useRouter()
   const [searchValue, setSearchValue] = useState("")
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["destination-codes"],
-    queryFn: async () => parseDestinationCodes(await fetchDestinationCodes()),
+    queryFn: fetchDestinationCodes,
   })
 
   const filteredCodes = useMemo(() => {

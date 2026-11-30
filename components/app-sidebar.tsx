@@ -24,11 +24,12 @@ import {
   IconReceipt,
   IconShip,
   IconTruckDelivery,
+  IconSailboat,
+  IconSettings,
   IconUserCircle,
   IconUserCog,
   IconUsers,
   IconUsersGroup,
-  IconSailboat,
 } from "@tabler/icons-react"
 
 // This is sample data.
@@ -81,39 +82,26 @@ const data = {
       icon: <IconSailboat />,
     },
     {
-      title: "Clients",
-      url: "/clients",
-      icon: <IconUsers />,
-    },
-    {
-      title: "Drivers",
-      url: "/drivers",
-      icon: <IconTruckDelivery />,
-    },
-    {
-      title: "Wharf Staff",
-      url: "/wharf-staff",
-      icon: <IconUsersGroup />,
-    },
-    {
-      title: "Freight Staff",
-      url: "/freight-staff",
-      icon: <IconUsersGroup />,
-    },
-    {
-      title: "Users",
-      url: "/users",
-      icon: <IconUserCircle />,
-    },
-    {
-      title: "Roles",
-      url: "/roles",
-      icon: <IconUserCog />,
-    },
-    {
-      title: "Groups",
-      url: "/groups",
-      icon: <IconUsersGroup />,
+      title: "Settings",
+      url: "/settings",
+      icon: <IconSettings />,
+      items: [
+        { title: "Clients", url: "/clients", icon: <IconUsers /> },
+        { title: "Drivers", url: "/drivers", icon: <IconTruckDelivery /> },
+        {
+          title: "Wharf Staff",
+          url: "/wharf-staff",
+          icon: <IconUsersGroup />,
+        },
+        {
+          title: "Freight Staff",
+          url: "/freight-staff",
+          icon: <IconUsersGroup />,
+        },
+        { title: "Users", url: "/users", icon: <IconUserCircle /> },
+        { title: "Roles", url: "/roles", icon: <IconUserCog /> },
+        { title: "Groups", url: "/groups", icon: <IconUsersGroup /> },
+      ],
     },
   ],
 }

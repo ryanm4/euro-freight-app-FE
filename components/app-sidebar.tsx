@@ -86,6 +86,21 @@ const data = {
       icon: <IconUsers />,
     },
     {
+      title: "Drivers",
+      url: "/drivers",
+      icon: <IconTruckDelivery />,
+    },
+    {
+      title: "Wharf Staff",
+      url: "/wharf-staff",
+      icon: <IconUsersGroup />,
+    },
+    {
+      title: "Freight Staff",
+      url: "/freight-staff",
+      icon: <IconUsersGroup />,
+    },
+    {
       title: "Users",
       url: "/users",
       icon: <IconUserCircle />,

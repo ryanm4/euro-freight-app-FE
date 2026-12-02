@@ -171,6 +171,33 @@ export default function PackingListForm({
     (port) => port.type === shipToPortType
   )
 
+  const formatDestinationLabel = (port: { code: string; name: string }) =>
+    `${port.code} - ${port.name}`
+
+  const getDestinationCodeValue = (
+    value: string,
+    shippingMode: string
+  ) => {
+    if (!value) return ""
+
+    const portType =
+      shippingMode === "AIR"
+        ? "AIR"
+        : shippingMode === "FCL" || shippingMode === "LCL"
+          ? "SEA"
+          : undefined
+    const match = destinationCodes.find(
+      (port) =>
+        port.type === portType &&
+        (port.code === value ||
+          port.name === value ||
+          formatDestinationLabel(port) === value ||
+          value.startsWith(`${port.code} - `))
+    )
+
+    return match?.code ?? value
+  }
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (files && files.length > 0) {
@@ -283,6 +310,13 @@ export default function PackingListForm({
       const forwarderId = matchedForwarder
         ? matchedForwarder.id
         : Number(initialData.forwarder_id) || 0
+      const normalizedShippingMode = normalizeShippingMode(
+        initialData.shipping_mode
+      )
+      const initialShipTo = getDestinationCodeValue(
+        initialData.ship_to || "",
+        normalizedShippingMode
+      )
 
       const mappedFormItems = (initialData.items || []).map((item: any) => ({
         poNumber: item.poNumber || item.po_number || "",
@@ -309,8 +343,8 @@ export default function PackingListForm({
         document_date: initialData.document_date
           ? format(new Date(initialData.document_date), "yyyy-MM-dd")
           : format(new Date(), "yyyy-MM-dd"),
-        ship_to: initialData.ship_to || "",
-        shipping_mode: normalizeShippingMode(initialData.shipping_mode),
+        ship_to: initialShipTo,
+        shipping_mode: normalizedShippingMode,
         total_volume: initialData.total_volume || "",
         status: initialData.status || PackingListStatus.DRAFT,
         created_by: initialData.created_by || "ryan",
@@ -372,7 +406,15 @@ export default function PackingListForm({
         })
       }
     }
-  }, [initialData, form, clientOptions, manufacturerOptions, isClientsLoaded])
+  }, [
+    initialData,
+    form,
+    clientOptions,
+    manufacturerOptions,
+    forwarderOptions,
+    isClientsLoaded,
+    destinationCodes,
+  ])
 
   const uploadedItemsTotalPages = uploadedData
     ? Math.ceil(uploadedData.items.length / uploadedItemsPerPage)
@@ -767,7 +809,7 @@ export default function PackingListForm({
                         <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                           {shipToOptions.map((port) => (
                             <SelectItem key={port.id} value={port.code}>
-                              {port.code}
+                              {formatDestinationLabel(port)}
                             </SelectItem>
                           ))}
                         </SelectContent>

@@ -32,6 +32,21 @@ export const clientColumns = (
 
   return [
     {
+      accessorKey: "id",
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          ID
+          <IconArrowsSort className="ml-2 h-4 w-4" />
+        </Button>
+      ),
+      cell: ({ row }) => (
+        <div className="font-semibold">{`CS-${row.original.id}`}</div>
+      ),
+    },
+    {
       accessorKey: "name",
       header: ({ column }) => (
         <Button
@@ -48,9 +63,14 @@ export const clientColumns = (
       header: "Type",
       cell: ({ row }) => {
         const val = row.original.type
-        const typeKey = Object.entries(CLIENT_TYPES).find(([_, value]) => String(value) === String(val))?.[0]
+        const typeKey = Object.entries(CLIENT_TYPES).find(
+          ([_, value]) => String(value) === String(val)
+        )?.[0]
         const displayVal = typeKey
-          ? typeKey.replace("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+          ? typeKey
+              .replace("_", " ")
+              .toLowerCase()
+              .replace(/\b\w/g, (c) => c.toUpperCase())
           : String(val)
         return <span className="capitalize">{displayVal}</span>
       },

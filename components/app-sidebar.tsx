@@ -34,6 +34,7 @@ import {
   IconUsersGroup,
   IconMoon,
   IconSun,
+  IconPlane,
 } from "@tabler/icons-react"
 
 // This is sample data.
@@ -92,6 +93,8 @@ const data = {
       items: [
         { title: "Clients", url: "/clients", icon: <IconUsers /> },
         { title: "Drivers", url: "/drivers", icon: <IconTruckDelivery /> },
+        { title: "Flights", url: "/flights", icon: <IconPlane /> },
+        { title: "Vessels", url: "/vessels", icon: <IconShip /> },
         {
           title: "Wharf Staff",
           url: "/wharf-staff",

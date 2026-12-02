@@ -38,7 +38,7 @@ export default function ClientDetailsPage() {
     <div className="mx-6 mb-6 space-y-5">
       <div className="mt-4">
         <PageTitleWithBreadcrumb
-          title={client ? `Client #${client.id}` : `Client #${id}`}
+          title={client ? `Client CS-${client.id}` : `Client CS-${id}`}
           breadcrumbs={[
             { title: "Dashboard", href: "/dashboard" },
             { title: "Clients", href: "/clients" },
@@ -81,7 +81,7 @@ export default function ClientDetailsPage() {
               Client Details
             </h2>
             <p className="mt-0.5 text-xs text-zinc-500">
-              Client information for record #{client.id}
+              Client information for record CS-{client.id}
             </p>
           </div>
 

@@ -31,7 +31,8 @@ export default function DestinationCodesPage() {
     return (data ?? []).filter(
       (item) =>
         item.code.toLowerCase().includes(search) ||
-        item.type.toLowerCase().includes(search)
+        item.type.toLowerCase().includes(search) ||
+        item.name.toLowerCase().includes(search)
     )
   }, [data, searchValue])
 
@@ -71,6 +72,7 @@ export default function DestinationCodesPage() {
             <TableRow>
               <TableHead>Type</TableHead>
               <TableHead>Code</TableHead>
+              <TableHead>Name</TableHead>
               <TableHead className="w-36">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -88,6 +90,7 @@ export default function DestinationCodesPage() {
                 <TableRow key={item.id}>
                   <TableCell>{item.type}</TableCell>
                   <TableCell>{item.code}</TableCell>
+                  <TableCell>{item.name}</TableCell>
                   <TableCell>
                     <div className="flex gap-2">
                       <Button

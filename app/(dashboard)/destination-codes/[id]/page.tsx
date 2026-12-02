@@ -85,6 +85,15 @@ export default function DestinationCodeDetailsPage() {
                 className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 opacity-100 read-only:cursor-default"
               />
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="destination-code">Name</Label>
+              <Input
+                id="destination-code"
+                value={data.name ?? ""}
+                readOnly
+                className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 opacity-100 read-only:cursor-default"
+              />
+            </div>
           </div>
         </section>
       )}

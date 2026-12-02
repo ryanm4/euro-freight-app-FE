@@ -32,22 +32,26 @@ export default function DestinationCodeForm({
   const queryClient = useQueryClient()
   const [type, setType] = useState(destinationCode?.type ?? "SEA")
   const [code, setCode] = useState(destinationCode?.code ?? "")
+  const [name, setName] = useState(destinationCode?.name ?? "")
   const [isSaving, setIsSaving] = useState(false)
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!type || !code.trim()) {
-      toast.error("Please select a type and enter a code")
+    if (!type || !code.trim() || !name.trim()) {
+      toast.error("Please select a type, enter a code, and enter a name")
       return
     }
 
     const payload: DestinationCodePayload = {
       type,
       code: code.trim(),
+      name: name.trim(), // Use existing name if editing, or empty string if creating
     }
     setIsSaving(true)
     const toastId = toast.loading(
-      destinationCode ? "Updating destination code..." : "Creating destination code..."
+      destinationCode
+        ? "Updating destination code..."
+        : "Creating destination code..."
     )
 
     try {
@@ -73,7 +77,9 @@ export default function DestinationCodeForm({
       router.refresh()
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to save destination code",
+        error instanceof Error
+          ? error.message
+          : "Failed to save destination code",
         { id: toastId }
       )
     } finally {
@@ -113,7 +119,10 @@ export default function DestinationCodeForm({
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="destination-code-type">Type *</Label>
-            <Select value={type} onValueChange={(value) => value && setType(value)}>
+            <Select
+              value={type}
+              onValueChange={(value) => value && setType(value)}
+            >
               <SelectTrigger
                 id="destination-code-type"
                 className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100"
@@ -132,6 +141,16 @@ export default function DestinationCodeForm({
               id="destination-code"
               value={code}
               onChange={(event) => setCode(event.target.value)}
+              required
+              className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="destination-name">Name *</Label>
+            <Input
+              id="destination-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
               required
               className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100"
             />

@@ -59,6 +59,7 @@ export default function ShipmentEdit() {
 
   const [mode, setMode] = useState<Mode>("")
   const [isPending, setIsPending] = useState(false)
+  const [isDestinationEditable, setIsDestinationEditable] = useState(false)
   const [isFinalPlaceEditable, setIsFinalPlaceEditable] = useState(false)
   const hasManuallyChangedGRNs = useRef(false)
   const [selectedGRNIds, setSelectedGRNIds] = useState<Set<number>>(new Set())
@@ -228,13 +229,20 @@ export default function ShipmentEdit() {
       const autoDestination = shipTos.join(", ")
       setFormData((prev) => ({
         ...prev,
-        destination: autoDestination,
+        ...(!isDestinationEditable
+          ? { destination: autoDestination }
+          : {}),
         ...(!hasManuallyChangedGRNs.current || isFinalPlaceEditable
           ? {}
           : { final_place_of_delivery: autoDestination }),
       }))
     }
-  }, [selectedGRNIds, grns, isFinalPlaceEditable])
+  }, [
+    selectedGRNIds,
+    grns,
+    isDestinationEditable,
+    isFinalPlaceEditable,
+  ])
 
   const handleChange = (field: keyof typeof formData, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
@@ -575,9 +583,36 @@ export default function ShipmentEdit() {
                     id="destination"
                     placeholder="Destination"
                     value={formData.destination}
-                    className={`${inputClass} cursor-not-allowed border-zinc-700 bg-[#0A0A0A] font-medium text-zinc-100 opacity-100`}
-                    readOnly
+                    onChange={(e) => handleChange("destination", e.target.value)}
+                    className={`${inputClass} border-zinc-700 bg-[#0A0A0A] font-medium text-zinc-100 ${userType === "admin" && isDestinationEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                    readOnly={userType !== "admin" || !isDestinationEditable}
                   />
+                  {userType === "admin" && (
+                    <Label
+                      htmlFor="edit-destination"
+                      className="flex items-center gap-2 text-xs text-zinc-400"
+                    >
+                      <Checkbox
+                        id="edit-destination"
+                        checked={isDestinationEditable}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            if (
+                              window.confirm(
+                                "This value is automatically populated from the selected GRNs. Are you sure you want to edit it?"
+                              )
+                            ) {
+                              setIsDestinationEditable(true)
+                            }
+                            return
+                          }
+
+                          setIsDestinationEditable(false)
+                        }}
+                      />
+                      Allow editing destination
+                    </Label>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">

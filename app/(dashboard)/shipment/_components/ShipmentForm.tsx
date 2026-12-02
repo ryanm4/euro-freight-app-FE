@@ -5,6 +5,10 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getUserType } from "@/hooks/common-hooks"
+import { fetchFlights } from "@/lib/api/flights"
+import { fetchVessels } from "@/lib/api/vessels"
+import type { FLIGHT_LIST } from "@/modules/flights/types"
+import type { VESSEL_LIST } from "@/modules/vessels/types"
 import {
   Select,
   SelectContent,
@@ -19,6 +23,32 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import GRNTable from "./GRNTable"
+
+function parseVesselList(response: unknown): VESSEL_LIST[] {
+  if (Array.isArray(response)) return response as VESSEL_LIST[]
+  if (
+    typeof response === "object" &&
+    response !== null &&
+    "data" in response &&
+    Array.isArray(response.data)
+  ) {
+    return response.data as VESSEL_LIST[]
+  }
+  throw new Error("Invalid vessels response")
+}
+
+function parseFlightList(response: unknown): FLIGHT_LIST[] {
+  if (Array.isArray(response)) return response as FLIGHT_LIST[]
+  if (
+    typeof response === "object" &&
+    response !== null &&
+    "data" in response &&
+    Array.isArray(response.data)
+  ) {
+    return response.data as FLIGHT_LIST[]
+  }
+  throw new Error("Invalid flights response")
+}
 
 export default function ShipmentForm() {
   const router = useRouter()
@@ -51,6 +81,7 @@ export default function ShipmentForm() {
   const [flightNumber, setFlightNumber] = useState("")
   const [origin, setOrigin] = useState("")
   const [destination, setDestination] = useState("")
+  const [isDestinationEditable, setIsDestinationEditable] = useState(false)
   const [etdOrigin, setEtdOrigin] = useState("")
   const [etaDestination, setEtaDestination] = useState("")
 
@@ -60,6 +91,41 @@ export default function ShipmentForm() {
     queryFn: () => fetchGRNs("completed", mode),
     enabled: !!mode,
   })
+
+  const {
+    data: vessels = [],
+    isLoading: isLoadingVessels,
+    isError: isVesselsError,
+    error: vesselsError,
+  } = useQuery({
+    queryKey: ["vessels"],
+    queryFn: async () => parseVesselList(await fetchVessels()),
+  })
+
+  const {
+    data: flights = [],
+    isLoading: isLoadingFlights,
+    isError: isFlightsError,
+    error: flightsError,
+  } = useQuery({
+    queryKey: ["flights"],
+    queryFn: async () => parseFlightList(await fetchFlights()),
+  })
+
+  const handleFlightNumberChange = (flightNumber: string) => {
+    const flight = flights.find((item) => item.flight_number === flightNumber)
+    setFlightNumber(flightNumber)
+    setAirlineShippingLine(flight?.airline ?? "")
+  }
+
+  const handleAirlineChange = (airline: string) => {
+    const currentFlightMatchesAirline = flights.some(
+      (item) =>
+        item.airline === airline && item.flight_number === flightNumber
+    )
+    setAirlineShippingLine(airline)
+    if (!currentFlightMatchesAirline) setFlightNumber("")
+  }
 
   const rawGrns = Array.isArray(grnsRes)
     ? grnsRes
@@ -99,6 +165,7 @@ export default function ShipmentForm() {
     if (selectedGRNIds.size === 0) {
       setDestination("")
       setFinalPlaceOfDelivery("")
+      setIsDestinationEditable(false)
       setIsFinalPlaceEditable(false)
       return
     }
@@ -114,11 +181,18 @@ export default function ShipmentForm() {
     })
 
     const autoDestination = shipTos.join(", ")
-    setDestination(autoDestination)
+    if (!isDestinationEditable) {
+      setDestination(autoDestination)
+    }
     if (!isFinalPlaceEditable) {
       setFinalPlaceOfDelivery(autoDestination)
     }
-  }, [selectedGRNIds, grns, isFinalPlaceEditable])
+  }, [
+    selectedGRNIds,
+    grns,
+    isDestinationEditable,
+    isFinalPlaceEditable,
+  ])
 
   const toggleGrnRow = (id: number) => {
     setSelectedGRNIds((prev) => {
@@ -365,13 +439,34 @@ export default function ShipmentForm() {
                 >
                   Airline
                 </Label>
-                <Input
-                  id="airline"
-                  placeholder="Enter Airline"
+                <Select
                   value={airlineShippingLine}
-                  onChange={(e) => setAirlineShippingLine(e.target.value)}
-                  className={inputClass}
-                />
+                  onValueChange={handleAirlineChange}
+                  disabled={
+                    isLoadingFlights || isFlightsError || flights.length === 0
+                  }
+                >
+                  <SelectTrigger id="airline" className={`${inputClass} w-full`}>
+                    <SelectValue
+                      placeholder={
+                        isLoadingFlights
+                          ? "Loading airlines..."
+                          : flights.length === 0 && !isFlightsError
+                            ? "No airlines available"
+                            : "Select airline"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {[...new Set(flights.map((flight) => flight.airline))].map(
+                      (airline) => (
+                        <SelectItem key={airline} value={airline}>
+                          {airline}
+                        </SelectItem>
+                      )
+                    )}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -381,13 +476,51 @@ export default function ShipmentForm() {
                 >
                   Flight Number
                 </Label>
-                <Input
-                  id="flight-number"
-                  placeholder="Enter Flight Number"
+                <Select
                   value={flightNumber}
-                  onChange={(e) => setFlightNumber(e.target.value)}
-                  className={inputClass}
-                />
+                  onValueChange={handleFlightNumberChange}
+                  disabled={
+                    isLoadingFlights || isFlightsError || flights.length === 0
+                  }
+                >
+                  <SelectTrigger
+                    id="flight-number"
+                    className={`${inputClass} w-full`}
+                  >
+                    <SelectValue
+                      placeholder={
+                        isLoadingFlights
+                          ? "Loading flight numbers..."
+                          : flights.length === 0 && !isFlightsError
+                            ? "No flight numbers available"
+                            : "Select flight number"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {flights
+                      .filter(
+                        (flight) =>
+                          !airlineShippingLine ||
+                          flight.airline === airlineShippingLine
+                      )
+                      .map((flight) => (
+                      <SelectItem
+                        key={flight.id}
+                        value={flight.flight_number}
+                      >
+                        {flight.flight_number}
+                      </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                {isFlightsError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {flightsError instanceof Error
+                      ? flightsError.message
+                      : "Failed to load flights."}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -417,9 +550,36 @@ export default function ShipmentForm() {
                   id="destination"
                   placeholder="Destination"
                   value={destination}
-                  className={`${inputClass} cursor-not-allowed font-medium text-zinc-100 opacity-100 bg-[#0A0A0A] border-zinc-700`}
-                  readOnly
+                  onChange={(e) => setDestination(e.target.value)}
+                  className={`${inputClass} font-medium text-zinc-100 ${userType === "admin" && isDestinationEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                  readOnly={userType !== "admin" || !isDestinationEditable}
                 />
+                {userType === "admin" && (
+                  <Label
+                    htmlFor="edit-destination"
+                    className="flex items-center gap-2 text-xs text-zinc-400"
+                  >
+                    <Checkbox
+                      id="edit-destination"
+                      checked={isDestinationEditable}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          if (
+                            window.confirm(
+                              "This value is automatically populated from the selected GRNs. Are you sure you want to edit it?"
+                            )
+                          ) {
+                            setIsDestinationEditable(true)
+                          }
+                          return
+                        }
+
+                        setIsDestinationEditable(false)
+                      }}
+                    />
+                    Allow editing destination
+                  </Label>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -491,13 +651,48 @@ export default function ShipmentForm() {
                 >
                   Vessel Name
                 </Label>
-                <Input
-                  id="vessel-name"
-                  placeholder="Enter Vessel Name"
+                <Select
                   value={vesselName}
-                  onChange={(e) => setVesselName(e.target.value)}
-                  className={inputClass}
-                />
+                  onValueChange={setVesselName}
+                  disabled={
+                    isLoadingVessels || isVesselsError || vessels.length === 0
+                  }
+                >
+                  <SelectTrigger
+                    id="vessel-name"
+                    className={`${inputClass} w-full`}
+                  >
+                    <SelectValue
+                      placeholder={
+                        isLoadingVessels
+                          ? "Loading vessels..."
+                          : vessels.length === 0 && !isVesselsError
+                            ? "No vessels available"
+                            : "Select vessel"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {vessels.map((vessel) => {
+                      const vesselCodeName = `${vessel.code} - ${vessel.name}`
+                      return (
+                        <SelectItem
+                          key={vessel.id}
+                          value={vesselCodeName}
+                        >
+                          {vesselCodeName}
+                        </SelectItem>
+                      )
+                    })}
+                  </SelectContent>
+                </Select>
+                {isVesselsError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {vesselsError instanceof Error
+                      ? vesselsError.message
+                      : "Failed to load vessels."}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -553,7 +748,7 @@ export default function ShipmentForm() {
                   htmlFor="final-place-of-delivery"
                   className="text-xs font-medium text-foreground"
                 >
-                  Final Place of Delivery
+                  Destination
                 </Label>
                 <Input
                   id="final-place-of-delivery"

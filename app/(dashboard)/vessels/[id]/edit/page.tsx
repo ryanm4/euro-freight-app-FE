@@ -9,7 +9,12 @@ import VesselForm from "../../_components/vessel-form"
 
 export default function VesselEditPage() {
   const { id } = useParams<{ id: string }>()
-  const { data: vessel, isLoading, isError, error } = useQuery<VESSEL_LIST>({
+  const {
+    data: vessel,
+    isLoading,
+    isError,
+    error,
+  } = useQuery<VESSEL_LIST>({
     queryKey: ["vessel", id],
     queryFn: () => fetchVesselById(id),
   })

@@ -64,7 +64,7 @@ import { fetchPackingListsByType } from "@/lib/api/packing_lists"
 import { fetchWharfStaff } from "@/lib/api/wharf_staff"
 import { getUserType } from "@/hooks/common-hooks"
 import { UserRole } from "@/lib/enums/user-role"
-import { cn } from "@/lib/utils"
+import { cn, isValidContainerNo } from "@/lib/utils"
 import { IconCalendarFilled, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parse } from "date-fns"
@@ -98,6 +98,8 @@ const CUSTOM_DOC_STATUS_OPTIONS = ["Pending", "In Progress", "Completed"]
 const STATUS_OPTIONS = ["Draft", "Saved", "Completed"]
 
 const UOM_OPTIONS = ["cm", "m"]
+
+
 
 export default function GoodsDispatchNoteForm() {
   const router = useRouter()
@@ -421,6 +423,15 @@ export default function GoodsDispatchNoteForm() {
     ) {
       alert(
         "Please fill in Container No, Container Size, Primary Seal No, and Secondary Seal No."
+      )
+      return
+    }
+    if (
+      transportMode === "FCL container" &&
+      !isValidContainerNo(containerNo)
+    ) {
+      alert(
+        "Container No must be 4 letters followed by 7 numbers, with no spaces or special characters."
       )
       return
     }

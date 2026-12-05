@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { getUserType } from "@/hooks/common-hooks"
+import { getUserType, isValidSealNumber } from "@/hooks/common-hooks"
 import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchFlights } from "@/lib/api/flights"
 import { fetchVessels } from "@/lib/api/vessels"
@@ -131,6 +131,20 @@ export default function ShipmentForm() {
       )
   )
   const destinationSelectValue = selectedDestinationCode?.code ?? destination
+  const normalizedFinalPlaceOfDelivery =
+    finalPlaceOfDelivery.trim().toLowerCase()
+  const selectedFinalPlaceCode = availableDestinationCodes.find(
+    (destinationCode) =>
+      destinationCode.code.toLowerCase() === normalizedFinalPlaceOfDelivery ||
+      destinationCode.name.toLowerCase() === normalizedFinalPlaceOfDelivery ||
+      `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+        normalizedFinalPlaceOfDelivery ||
+      normalizedFinalPlaceOfDelivery.startsWith(
+        `${destinationCode.code.toLowerCase()} - `
+      )
+  )
+  const finalPlaceOfDeliverySelectValue =
+    selectedFinalPlaceCode?.code ?? finalPlaceOfDelivery
 
   // Fetch GRNs based on completed status and mode query parameter
   const { data: grnsRes } = useQuery({
@@ -299,6 +313,17 @@ export default function ShipmentForm() {
 
   const handleSave = async () => {
     if (!mode) return
+    if (
+      mode === "SEA" &&
+      containerNumber &&
+      !isValidSealNumber(containerNumber)
+    ) {
+      toast.error(
+        "Container Number must be 4 letters followed by 7 numbers, with no spaces or special characters."
+      )
+      return
+    }
+
     setIsSaving(true)
     try {
       const selectedIds = Array.from(selectedGRNIds)
@@ -828,14 +853,54 @@ export default function ShipmentForm() {
                 >
                   Destination
                 </Label>
-                <Input
-                  id="final-place-of-delivery"
-                  placeholder="Destination"
-                  value={finalPlaceOfDelivery}
-                  onChange={(e) => setFinalPlaceOfDelivery(e.target.value)}
-                  className={`${inputClass} font-medium text-zinc-100 ${userType === "admin" && isFinalPlaceEditable ? "" : "cursor-not-allowed opacity-100"}`}
-                  readOnly={userType !== "admin" || !isFinalPlaceEditable}
-                />
+                <Select
+                  value={finalPlaceOfDeliverySelectValue}
+                  onValueChange={setFinalPlaceOfDelivery}
+                  disabled={
+                    userType !== "admin" ||
+                    !isFinalPlaceEditable ||
+                    isLoadingDestinationCodes ||
+                    isDestinationCodesError
+                  }
+                >
+                  <SelectTrigger
+                    id="final-place-of-delivery"
+                    className={`${inputClass} w-full font-medium text-zinc-100 ${userType === "admin" && isFinalPlaceEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                  >
+                    <SelectValue
+                      placeholder={
+                        isLoadingDestinationCodes
+                          ? "Loading destinations..."
+                          : "Select destination"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {finalPlaceOfDelivery &&
+                      !selectedFinalPlaceCode &&
+                      !isLoadingDestinationCodes && (
+                        <SelectItem value={finalPlaceOfDelivery}>
+                          {formatDestinationList(
+                            finalPlaceOfDelivery,
+                            availableDestinationCodes
+                          )}
+                        </SelectItem>
+                      )}
+                    {availableDestinationCodes.map((destinationCode) => (
+                      <SelectItem
+                        key={destinationCode.id}
+                        value={destinationCode.code}
+                      >
+                        {destinationCode.code} - {destinationCode.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isDestinationCodesError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    Failed to load destination codes.
+                  </p>
+                )}
                 {userType === "admin" && (
                   <Label
                     htmlFor="edit-final-place-of-delivery"
@@ -922,7 +987,8 @@ export default function ShipmentForm() {
                 </Label>
                 <Input
                   id="container-number"
-                  placeholder="Enter Container Number"
+                  placeholder="ABCD1234567"
+                  maxLength={11}
                   value={containerNumber}
                   onChange={(e) => setContainerNumber(e.target.value)}
                   className={inputClass}

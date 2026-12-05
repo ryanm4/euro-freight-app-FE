@@ -429,7 +429,9 @@ export default function ShipmentByID() {
                 <Input
                   id="final-place-of-delivery"
                   placeholder="Destination"
-                  value={data.final_place_of_delivery ?? ""}
+                  value={formatDestinationValue(
+                    data.final_place_of_delivery
+                  )}
                   readOnly
                   className={inputClass}
                 />

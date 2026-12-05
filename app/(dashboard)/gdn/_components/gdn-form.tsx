@@ -65,7 +65,7 @@ import { fetchWharfStaff } from "@/lib/api/wharf_staff"
 import { getUserType, isValidSealNumber } from "@/hooks/common-hooks"
 import { hasClientType } from "@/modules/clients/utils"
 import { CLIENT_LIST } from "@/modules/clients/types"
-import { cn, isValidContainerNo } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { IconCalendarFilled, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parse } from "date-fns"
@@ -434,15 +434,15 @@ export default function GoodsDispatchNoteForm() {
       )
       return
     }
-    // if (
-    //   transportMode === "FCL container" &&
-    //   !isValidContainerNo(containerNo)
-    // ) {
-    //   alert(
-    //     "Container No must be 4 letters followed by 7 numbers, with no spaces or special characters."
-    //   )
-    //   return
-    // }
+    if (
+      transportMode === "FCL container" &&
+      !isValidSealNumber(containerNo)
+    ) {
+      alert(
+        "Container No must be 4 letters followed by 7 numbers, with no spaces or special characters."
+      )
+      return
+    }
     if (
       transportMode === "FCL container" &&
       !isValidSealNumber(primarySealNo)

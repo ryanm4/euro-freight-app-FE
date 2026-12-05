@@ -24,7 +24,7 @@ import {
 import { toast } from "sonner"
 import { SHIPMENT } from "@/modules/shipment/types"
 import GRNTable from "../../_components/GRNTable"
-import { getUserType } from "@/hooks/common-hooks"
+import { getUserType, isValidSealNumber } from "@/hooks/common-hooks"
 
 type Mode = "" | "AIR" | "SEA"
 
@@ -121,6 +121,9 @@ export default function ShipmentEdit() {
   const airDestinationCodes = destinationCodes.filter(
     (destinationCode) => destinationCode.type.toUpperCase() === "AIR"
   )
+  const seaDestinationCodes = destinationCodes.filter(
+    (destinationCode) => destinationCode.type.toUpperCase() === "SEA"
+  )
   const normalizedDestination = formData.destination.trim().toLowerCase()
   const selectedDestinationCode = airDestinationCodes.find(
     (destinationCode) =>
@@ -134,6 +137,20 @@ export default function ShipmentEdit() {
   )
   const destinationSelectValue =
     selectedDestinationCode?.code ?? formData.destination
+  const normalizedFinalPlace =
+    formData.final_place_of_delivery.trim().toLowerCase()
+  const selectedFinalPlaceCode = seaDestinationCodes.find(
+    (destinationCode) =>
+      destinationCode.code.toLowerCase() === normalizedFinalPlace ||
+      destinationCode.name.toLowerCase() === normalizedFinalPlace ||
+      `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+        normalizedFinalPlace ||
+      normalizedFinalPlace.startsWith(
+        `${destinationCode.code.toLowerCase()} - `
+      )
+  )
+  const finalPlaceSelectValue =
+    selectedFinalPlaceCode?.code ?? formData.final_place_of_delivery
 
   // Populate form when API data is loaded
   useEffect(() => {
@@ -364,6 +381,17 @@ export default function ShipmentEdit() {
 
   const handleSave = async () => {
     if (!res?.data) return
+    if (
+      mode === "SEA" &&
+      formData.container_number &&
+      !isValidSealNumber(formData.container_number)
+    ) {
+      toast.error(
+        "Container Number must be 4 letters followed by 7 numbers, with no spaces or special characters."
+      )
+      return
+    }
+
     setIsPending(true)
     try {
       const selectedIds = Array.from(selectedGRNIds)
@@ -851,16 +879,56 @@ export default function ShipmentEdit() {
                   >
                     Final Place of Delivery
                   </Label>
-                  <Input
-                    id="final-place-of-delivery"
-                    placeholder="Destination"
-                    value={formData.final_place_of_delivery}
-                    onChange={(e) =>
-                      handleChange("final_place_of_delivery", e.target.value)
+                  <Select
+                    value={finalPlaceSelectValue}
+                    onValueChange={(value) =>
+                      handleChange("final_place_of_delivery", value)
                     }
-                    className={`${inputClass} border-zinc-700 bg-[#0A0A0A] font-medium text-zinc-100 ${userType === "admin" && isFinalPlaceEditable ? "" : "cursor-not-allowed opacity-100"}`}
-                    readOnly={userType !== "admin" || !isFinalPlaceEditable}
-                  />
+                    disabled={
+                      userType !== "admin" ||
+                      !isFinalPlaceEditable ||
+                      isLoadingDestinationCodes ||
+                      isDestinationCodesError
+                    }
+                  >
+                    <SelectTrigger
+                      id="final-place-of-delivery"
+                      className={`${inputClass} w-full font-medium text-zinc-100 ${userType === "admin" && isFinalPlaceEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                    >
+                      <SelectValue
+                        placeholder={
+                          isLoadingDestinationCodes
+                            ? "Loading destinations..."
+                            : "Select destination"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                      {formData.final_place_of_delivery &&
+                        !selectedFinalPlaceCode &&
+                        !isLoadingDestinationCodes && (
+                          <SelectItem value={formData.final_place_of_delivery}>
+                            {formatDestinationList(
+                              formData.final_place_of_delivery,
+                              seaDestinationCodes
+                            )}
+                          </SelectItem>
+                        )}
+                      {seaDestinationCodes.map((destinationCode) => (
+                        <SelectItem
+                          key={destinationCode.id}
+                          value={destinationCode.code}
+                        >
+                          {destinationCode.code} - {destinationCode.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {isDestinationCodesError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      Failed to load destination codes.
+                    </p>
+                  )}
                   {userType === "admin" && (
                     <Label
                       htmlFor="edit-final-place-of-delivery"
@@ -952,7 +1020,8 @@ export default function ShipmentEdit() {
                   </Label>
                   <Input
                     id="container-number"
-                    placeholder="Enter Container Number"
+                    placeholder="ABCD1234567"
+                    maxLength={11}
                     value={formData.container_number}
                     onChange={(e) =>
                       handleChange("container_number", e.target.value)

@@ -47,6 +47,7 @@ import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parse } from "date-fns"
 import { useRouter } from "next/navigation"
 import { useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
 
 interface ActualMeasurementRow {
   id: number
@@ -245,7 +246,7 @@ export default function GoodsReceiveNoteForm() {
       if (!row) return prev
 
       if (lockedShipTo && row.ship_to !== lockedShipTo) {
-        alert(
+        toast.error(
           `You can only select GDNs with the same Ship To (${lockedShipTo}).`
         )
         return prev
@@ -367,31 +368,31 @@ export default function GoodsReceiveNoteForm() {
     const selectedGdn = rows.find((row) => row.id === selectedRows[0])
 
     if (!client) {
-      alert("Please select a Client.")
+      toast.error("Please select a Client.")
       return
     }
     if (!manufacturer) {
-      alert("Please select a Manufacturer.")
+      toast.error("Please select a Manufacturer.")
       return
     }
     if (!forwarder) {
-      alert("Please select a Forwarder.")
+      toast.error("Please select a Forwarder.")
       return
     }
     if (!recipient) {
-      alert("Please select a Recipient.")
+      toast.error("Please select a Recipient.")
       return
     }
     if (!date) {
-      alert("Please select a Date.")
+      toast.error("Please select a Date.")
       return
     }
     if (!selectedGdn) {
-      alert("Please select a GDN.")
+      toast.error("Please select a GDN.")
       return
     }
     if (!actualMeasurements.length) {
-      alert("Please add at least one actual measurement.")
+      toast.error("Please add at least one actual measurement.")
       return
     }
 
@@ -421,10 +422,11 @@ export default function GoodsReceiveNoteForm() {
           volume: Number(m.volume),
         })),
       })
+      toast.success("Goods receive note created successfully.")
       router.push("/grn")
     } catch (err) {
       console.error(err)
-      alert("Failed to save goods receive note.")
+      toast.error("Unable to save the goods receive note. Please try again.")
     } finally {
       setIsSaving(false)
     }

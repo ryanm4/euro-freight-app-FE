@@ -15,6 +15,7 @@ import { createPurchaseOrder } from "@/lib/api/purchase-orders"
 import { useUploadThing } from "@/lib/uploadthing"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { toast } from "sonner"
 import { DataTable } from "./purchase-order-table"
 import { purchaseOrderUploadColumns } from "./purchase-order-upload-columns"
 
@@ -86,9 +87,11 @@ export default function PurchaseOrderForm({
         status: status,
       })
 
+      toast.success("Purchase order created successfully.")
       router.push("/purchase-order")
     } catch (err) {
       console.error("Failed to save purchase order:", err)
+      toast.error("Unable to save the purchase order. Please try again.")
     } finally {
       setIsSaving(false)
     }

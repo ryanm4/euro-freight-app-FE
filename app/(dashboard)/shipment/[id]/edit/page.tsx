@@ -447,9 +447,11 @@ export default function ShipmentEdit() {
             }
 
       await updateShipment(id, payload)
+      toast.success("Shipment updated successfully.")
       router.push(`/shipment`)
     } catch (error) {
       console.error("Failed to update shipment:", error)
+      toast.error("Unable to update the shipment. Please try again.")
     } finally {
       setIsPending(false)
     }

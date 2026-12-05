@@ -71,6 +71,7 @@ import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parse } from "date-fns"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
 
 const DISPATCH_LOCATION_OPTIONS = [
   {
@@ -306,7 +307,7 @@ export default function GoodsDispatchNoteForm() {
 
       // If something is already selected, block a different shipping mode
       if (lockedShippingMode && row.shippingMode !== lockedShippingMode) {
-        alert(
+        toast.error(
           `You can only select packing lists with the same Shipping Mode (${lockedShippingMode}).`
         )
         return prev
@@ -314,7 +315,7 @@ export default function GoodsDispatchNoteForm() {
 
       // If something is already selected, block a different Ship To
       if (lockedShipTo && row.shipTo !== lockedShipTo) {
-        alert(
+        toast.error(
           `You can only select packing lists with the same Ship To (${lockedShipTo}).`
         )
         return prev
@@ -404,32 +405,32 @@ export default function GoodsDispatchNoteForm() {
 
   const handleSave = async () => {
     if (!customDocStatus) {
-      alert("Please select a Custom Doc Status.")
+      toast.error("Please select a Custom Doc Status.")
       return
     }
     if (!derivedClient || !derivedForwarder) {
-      alert(
+      toast.error(
         "Please select at least one packing list to derive Client and Forwarder."
       )
       return
     }
     if (!manufacturer || !date) {
-      alert("Please fill in Date and Manufacturer.")
+      toast.error("Please fill in Date and Manufacturer.")
       return
     }
     if (!deliveredTo) {
-      alert("Please select a Dispatch Location.")
+      toast.error("Please select a Dispatch Location.")
       return
     }
     if (!transportMode) {
-      alert("Please select a Cargo Transport Mode.")
+      toast.error("Please select a Cargo Transport Mode.")
       return
     }
     if (
       transportMode === "FCL container" &&
       (!containerNo || !containerSize || !primarySealNo || !secondarySealNo)
     ) {
-      alert(
+      toast.error(
         "Please fill in Container No, Container Size, Primary Seal No, and Secondary Seal No."
       )
       return
@@ -438,7 +439,7 @@ export default function GoodsDispatchNoteForm() {
       transportMode === "FCL container" &&
       !isValidSealNumber(containerNo)
     ) {
-      alert(
+      toast.error(
         "Container No must be 4 letters followed by 7 numbers, with no spaces or special characters."
       )
       return
@@ -447,33 +448,33 @@ export default function GoodsDispatchNoteForm() {
       transportMode === "FCL container" &&
       !isValidSealNumber(primarySealNo)
     ) {
-      alert(
+      toast.error(
         "Primary Seal No must be 4 letters followed by 7 numbers, with no spaces or special characters."
       )
       return
     }
     if (!driver) {
-      alert("Please select a Driver.")
+      toast.error("Please select a Driver.")
       return
     }
     if (!wharfStaff) {
-      alert("Please select Wharf Staff.")
+      toast.error("Please select Wharf Staff.")
       return
     }
     if (!status) {
-      alert("Please select a Status.")
+      toast.error("Please select a Status.")
       return
     }
     if (!client || !forwarder) {
-      alert("Please select a Client and Forwarder.")
+      toast.error("Please select a Client and Forwarder.")
       return
     }
     if (!quantityLoaded || Number(quantityLoaded) <= 0) {
-      alert("Please enter a valid Quantity Loaded.")
+      toast.error("Please enter a valid Quantity Loaded.")
       return
     }
     if (Number(quantityLoaded) > packingListQuantity) {
-      alert(
+      toast.error(
         `Quantity Loaded (${quantityLoaded}) cannot exceed the Packing List Quantity (${packingListQuantity}).`
       )
       return
@@ -526,10 +527,11 @@ export default function GoodsDispatchNoteForm() {
           volume: Number(m.volume),
         })),
       })
+      toast.success("Goods dispatch note created successfully.")
       router.push("/gdn")
     } catch (err) {
       console.error(err)
-      alert("Failed to save goods dispatch note.")
+      toast.error("Unable to save the goods dispatch note. Please try again.")
     } finally {
       setIsSaving(false)
     }

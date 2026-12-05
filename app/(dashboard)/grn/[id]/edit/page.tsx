@@ -50,6 +50,7 @@ import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parse } from "date-fns"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
 
 interface PackingListRow {
   ship_to: any
@@ -223,14 +224,14 @@ export default function GRNEdit() {
       if (!row) return prev
 
       if (lockedShippingMode && row.transportMode !== lockedShippingMode) {
-        alert(
+        toast.error(
           `You can only select GDNs with the same Transport Mode (${lockedShippingMode}).`
         )
         return prev
       }
 
       if (lockedShipTo && row.ship_to !== lockedShipTo) {
-        alert(
+        toast.error(
           `You can only select GDNs with the same Ship To (${lockedShipTo}).`
         )
         return prev
@@ -547,27 +548,27 @@ export default function GRNEdit() {
 
   const handleSave = async () => {
     if (!client || !forwarder || !manufacturer) {
-      alert("Please select Client, Forwarder, and Manufacturer.")
+      toast.error("Please select Client, Forwarder, and Manufacturer.")
       return
     }
     if (!date) {
-      alert("Please select a Date.")
+      toast.error("Please select a Date.")
       return
     }
     if (!recipient) {
-      alert("Please select a Recipient.")
+      toast.error("Please select a Recipient.")
       return
     }
     if (!status) {
-      alert("Please select a Status.")
+      toast.error("Please select a Status.")
       return
     }
     if (selectedRows.length === 0) {
-      alert("Please select at least one Packing List.")
+      toast.error("Please select at least one Packing List.")
       return
     }
     if (!actualMeasurements.length) {
-      alert("Please add at least one actual measurement.")
+      toast.error("Please add at least one actual measurement.")
       return
     }
 
@@ -597,10 +598,11 @@ export default function GRNEdit() {
           volume: Number(m.volume),
         })),
       })
+      toast.success("Goods receive note updated successfully.")
       router.push("/grn")
     } catch (err) {
       console.error(err)
-      alert("Failed to update goods receive note.")
+      toast.error("Unable to update the goods receive note. Please try again.")
     } finally {
       setIsSaving(false)
     }

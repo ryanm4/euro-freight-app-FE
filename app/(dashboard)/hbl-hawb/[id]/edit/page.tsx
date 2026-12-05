@@ -43,6 +43,7 @@ import { format, isValid, parse } from "date-fns"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { fetchShipments } from "@/lib/api/shipments"
+import { toast } from "sonner"
 import ShipmentSelectionTable from "../../_components/ShipmentSelectionTable"
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 import { getUserType } from "@/hooks/common-hooks"
@@ -666,9 +667,11 @@ export default function HBLHABWEdit() {
         notifyId,
         total_freight_cost,
       })
+      toast.success("House bill of lading updated successfully.")
       router.push("/hbl-hawb")
     } catch (err) {
       console.error(err)
+      toast.error("Unable to update the house bill of lading. Please try again.")
     } finally {
       setIsSaving(false)
     }

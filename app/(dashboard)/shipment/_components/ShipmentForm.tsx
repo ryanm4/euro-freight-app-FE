@@ -312,13 +312,57 @@ export default function ShipmentForm() {
   }
 
   const handleSave = async () => {
-    if (!mode) return
+    const requiredFields =
+      mode === "AIR"
+        ? [
+            ["MBL / MAWB No", mblMawbNo],
+            ["Airline", airlineShippingLine],
+            ["Flight Number", flightNumber],
+            ["Origin", origin],
+            ["Destination", destination],
+            ["ETD Origin", etdOrigin],
+            ["ETA Destination", etaDestination],
+          ]
+        : mode === "SEA"
+          ? [
+              ["MBL / MAWB No", mblMawbNo],
+              ["Shipping Line", airlineShippingLine],
+              ["Vessel Name", vesselName],
+              ["Voyage Number", voyageNumber],
+              ["Origin Port", originPort],
+              ["Discharge Port", dischargePort],
+              ["Destination", finalPlaceOfDelivery],
+              ["ETD Colombo", etdColombo],
+              ["ETA Discharge Port", etaDischargePort],
+              ["ETA Final Delivery Place", etaFinalDeliveryPlace],
+              ["Container Number", containerNumber],
+              ["Container Size", containerSize],
+              ["Final Seal No", finalSealNo],
+            ]
+          : []
+
+    if (!mode) {
+      toast.error("Please select a shipment mode.")
+      return
+    }
+
+    const missingFields = requiredFields
+      .filter(([, value]) => !value.trim())
+      .map(([label]) => label)
+
+    if (!status.trim()) missingFields.push("Status")
+    if (selectedGRNIds.size === 0) missingFields.push("at least one GRN")
+
+    if (missingFields.length > 0) {
+      toast.error(`Please complete the required fields: ${missingFields.join(", ")}.`)
+      return
+    }
+
     if (
       mode === "SEA" &&
-      containerNumber &&
       !isValidSealNumber(containerNumber)
     ) {
-      alert(
+      toast.error(
         "Container Number must be 4 letters followed by 7 numbers, with no spaces or special characters."
       )
       return
@@ -378,9 +422,11 @@ export default function ShipmentForm() {
             }
 
       await createShipment(payload)
+      toast.success("Shipment created successfully.")
       router.push("/shipment")
     } catch (err) {
       console.error(err)
+      toast.error("Unable to create the shipment. Please try again.")
     } finally {
       setIsSaving(false)
     }

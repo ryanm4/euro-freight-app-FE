@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { createGroup } from "@/lib/api/groups"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { toast } from "sonner"
 
 export default function GroupForm() {
   const router = useRouter()
@@ -24,10 +25,11 @@ export default function GroupForm() {
       }
 
       await createGroup(groupData)
+      toast.success("Group created successfully.")
       router.push("/groups")
     } catch (error) {
       console.error(error)
-      alert("Failed to save group.")
+      toast.error("Unable to create the group. Please try again.")
     } finally {
       setIsSaving(false)
     }

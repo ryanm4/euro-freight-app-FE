@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { createRole } from "@/lib/api/roles"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { toast } from "sonner"
 
 export default function RolesForm() {
   const router = useRouter()
@@ -24,10 +25,11 @@ export default function RolesForm() {
       }
 
       await createRole(roleData)
+      toast.success("Role created successfully.")
       router.push("/roles")
     } catch (error) {
       console.error(error)
-      alert("Failed to save role.")
+      toast.error("Unable to create the role. Please try again.")
     } finally {
       setIsSaving(false)
     }

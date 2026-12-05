@@ -28,6 +28,7 @@ import { format, isValid, parse } from "date-fns"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import ShipmentSelectionTable from "./ShipmentSelectionTable"
+import { toast } from "sonner"
 import { getUserType } from "@/hooks/common-hooks"
 
 interface Port {
@@ -522,9 +523,11 @@ export default function HBLHABWForm() {
         notifyId,
         total_freight_cost,
       })
+      toast.success("House bill of lading created successfully.")
       router.push("/hbl-hawb")
     } catch (err) {
       console.error(err)
+      toast.error("Unable to create the house bill of lading. Please try again.")
     } finally {
       setIsSaving(false)
     }

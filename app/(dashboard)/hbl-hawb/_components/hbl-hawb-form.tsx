@@ -32,7 +32,9 @@ import { getUserType } from "@/hooks/common-hooks"
 
 interface Port {
   id: number
-  value: string
+  port: string
+  status: string
+  eta: string
 }
 
 const parseDate = (val: string): Date | undefined => {
@@ -93,7 +95,9 @@ export default function HBLHABWForm() {
     new Set()
   )
 
-  const [ports, setPorts] = useState<Port[]>([{ id: 1, value: "" }])
+  const [ports, setPorts] = useState<Port[]>([
+    { id: 1, port: "", status: "PENDING", eta: "" },
+  ])
   const {
     data: destinationCodes = [],
     isLoading: isLoadingDestinationCodes,
@@ -431,15 +435,24 @@ export default function HBLHABWForm() {
   }
 
   const addPort = () => {
-    setPorts((prev) => [...prev, { id: Date.now(), value: "" }])
+    setPorts((prev) => [
+      ...prev,
+      { id: Date.now(), port: "", status: "PENDING", eta: "" },
+    ])
   }
 
   const removePort = (id: number) => {
     setPorts((prev) => prev.filter((p) => p.id !== id))
   }
 
-  const updatePort = (id: number, value: string) => {
-    setPorts((prev) => prev.map((p) => (p.id === id ? { ...p, value } : p)))
+  const updatePort = (
+    id: number,
+    field: "port" | "status" | "eta",
+    value: string
+  ) => {
+    setPorts((prev) =>
+      prev.map((port) => (port.id === id ? { ...port, [field]: value } : port))
+    )
   }
 
   const handleSave = async () => {
@@ -1542,7 +1555,7 @@ export default function HBLHABWForm() {
               Additional Information
             </h2>
             <p className="mt-0.5 text-xs text-zinc-500">
-              Packing lists and carton quantities.
+              Port, status and ETA details.
             </p>
           </div>
 
@@ -1570,7 +1583,7 @@ export default function HBLHABWForm() {
                 Additional Port Information
               </h2>
               <p className="mt-0.5 text-xs text-zinc-500">
-                Packing lists and carton quantities.
+                Port, status and ETA details.
               </p>
             </div>
             <Button
@@ -1586,22 +1599,71 @@ export default function HBLHABWForm() {
           </div>
 
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3">
+            <div className="space-y-3">
               {ports.map((port) => (
-                <div key={port.id} className="flex items-end gap-2">
-                  <div className="flex flex-1 flex-col gap-1.5">
+                <div
+                  key={port.id}
+                  className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]"
+                >
+                  <div className="flex flex-col gap-1.5">
                     <Label
                       htmlFor={`port-${port.id}`}
                       className="text-xs font-medium text-foreground"
                     >
-                      Arrival Port
+                      Port
                     </Label>
                     <Input
                       id={`port-${port.id}`}
                       placeholder="Enter port name"
-                      value={port.value}
-                      onChange={(e) => updatePort(port.id, e.target.value)}
+                      value={port.port}
+                      onChange={(e) =>
+                        updatePort(port.id, "port", e.target.value)
+                      }
                       className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label
+                      htmlFor={`port-status-${port.id}`}
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Status
+                    </Label>
+                    <Select
+                      value={port.status}
+                      onValueChange={(value) =>
+                        updatePort(port.id, "status", value)
+                      }
+                    >
+                      <SelectTrigger
+                        id={`port-status-${port.id}`}
+                        className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100"
+                      >
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
+                        <SelectItem value="PENDING">Pending</SelectItem>
+                        <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
+                        <SelectItem value="ARRIVED">Arrived</SelectItem>
+                        <SelectItem value="DELIVERED">Delivered</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label
+                      htmlFor={`port-eta-${port.id}`}
+                      className="text-xs font-medium text-foreground"
+                    >
+                      ETA
+                    </Label>
+                    <Input
+                      id={`port-eta-${port.id}`}
+                      type="datetime-local"
+                      value={port.eta}
+                      onChange={(e) =>
+                        updatePort(port.id, "eta", e.target.value)
+                      }
+                      className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100"
                     />
                   </div>
                   <Button
@@ -1609,8 +1671,7 @@ export default function HBLHABWForm() {
                     variant="outline"
                     size="icon"
                     onClick={() => removePort(port.id)}
-                    disabled={ports.length === 1}
-                    className="mb-0.5 h-9 w-9 shrink-0 border-neutral-300 bg-white text-destructive hover:bg-neutral-100 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30 dark:border-neutral-700 dark:bg-neutral-800 dark:text-red-400 dark:hover:bg-neutral-700 dark:hover:text-red-300"
+                    className="mb-0.5 h-9 w-9 shrink-0 border-neutral-300 bg-white text-destructive hover:bg-neutral-100 hover:text-red-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-red-400 dark:hover:bg-neutral-700 dark:hover:text-red-300"
                   >
                     <IconTrash size={15} />
                   </Button>

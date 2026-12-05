@@ -14,6 +14,12 @@ export interface HBL_HAWB {
   actual_etd?: string | null
   actual_eta?: string | null
   arrival_port?: string | null
+  ports?: {
+    id?: number
+    port: string
+    status: string
+    eta: string | null
+  }[]
   inland_location?: string | null
   mbl_mawb_no?: string | null
   status?: string | null

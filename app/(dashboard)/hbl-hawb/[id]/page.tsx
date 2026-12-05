@@ -42,6 +42,21 @@ const parseDate = (val: string): Date | undefined => {
   return undefined
 }
 
+const formatPortEta = (val?: string | null) => {
+  if (!val) return ""
+  const date = parseDate(val)
+  return date ? format(date, "PP p") : val
+}
+
+const formatPortStatus = (status?: string | null) =>
+  status
+    ? status
+        .toLowerCase()
+        .split("_")
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ")
+    : ""
+
 export default function HBLHAWBByID() {
   const { id } = useParams<{ id: string }>()
   const userType = getUserType()
@@ -928,7 +943,7 @@ export default function HBLHAWBByID() {
                 Additional Port Information
               </h2>
               <p className="mt-0.5 text-xs text-zinc-500">
-                Packing lists and carton quantities.
+                Port, status and ETA details.
               </p>
             </div>
           </div>
@@ -937,20 +952,50 @@ export default function HBLHAWBByID() {
             <div className="grid grid-cols-1 gap-3">
               {(Array.isArray(data.ports) && data.ports.length > 0
                 ? data.ports
-                : [{ id: 1, port: data.arrival_port || "" }]
+                : [{ id: 1, port: data.arrival_port || "", status: "", eta: null }]
               ).map((port: any, idx: number) => (
-                <div key={port.id ?? idx} className="flex items-end gap-2">
-                  <div className="flex flex-1 flex-col gap-1.5">
+                <div
+                  key={port.id ?? idx}
+                  className="grid grid-cols-1 gap-3 md:grid-cols-3"
+                >
+                  <div className="flex flex-col gap-1.5">
                     <Label
                       htmlFor={`port-${port.id ?? idx}`}
                       className="text-xs font-medium text-foreground"
                     >
-                      Arrival Port
+                      Port
                     </Label>
                     <Input
                       id={`port-${port.id ?? idx}`}
-                      placeholder="Enter port name"
                       value={port.port || port.value || ""}
+                      readOnly
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label
+                      htmlFor={`port-status-${port.id ?? idx}`}
+                      className="text-xs font-medium text-foreground"
+                    >
+                      Status
+                    </Label>
+                    <Input
+                      id={`port-status-${port.id ?? idx}`}
+                      value={formatPortStatus(port.status)}
+                      readOnly
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label
+                      htmlFor={`port-eta-${port.id ?? idx}`}
+                      className="text-xs font-medium text-foreground"
+                    >
+                      ETA
+                    </Label>
+                    <Input
+                      id={`port-eta-${port.id ?? idx}`}
+                      value={formatPortEta(port.eta)}
                       readOnly
                       className={inputClass}
                     />

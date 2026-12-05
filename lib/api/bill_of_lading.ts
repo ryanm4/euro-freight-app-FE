@@ -13,6 +13,7 @@ export async function fetchHBLHAWBs(status?: string, mode?: string) {
 export interface BillOfLadingPort {
   port: string
   status: string
+  eta: string | null
 }
 
 export interface CreateBillOfLadingPayload {
@@ -70,7 +71,7 @@ export interface CreateBillOfLadingInput {
   actualTimeOfArrival: string
   selectedShipmentIds?: Set<number>
   selectedGrnIds: Set<number>
-  ports: { id: number; value: string }[]
+  ports: { id: number; port: string; status: string; eta: string }[]
   status: string
   shipperId: string
   consigneeId: string
@@ -80,6 +81,15 @@ export interface CreateBillOfLadingInput {
 
 const formatDate = (val: string) =>
   val ? new Date(val).toISOString().slice(0, 19).replace("T", " ") : ""
+
+const formatPortEta = (value: string): string | null => {
+  if (!value) return null
+
+  const [date, time] = value.split("T")
+  if (!date || !time) throw new Error("Invalid port ETA")
+
+  return `${date} ${time.length === 5 ? `${time}:00` : time}`
+}
 
 function buildBillOfLadingPayload(
   input: CreateBillOfLadingInput
@@ -110,8 +120,12 @@ function buildBillOfLadingPayload(
     shipment_ids: Array.from(input.selectedShipmentIds ?? []),
     grn_ids: Array.from(input.selectedGrnIds ?? []),
     ports: input.ports
-      .filter((p) => p.value.trim() !== "")
-      .map((p) => ({ port: p.value, status: "Pending" })),
+      .filter((port) => port.port.trim() !== "")
+      .map((port) => ({
+        port: port.port.trim(),
+        status: port.status,
+        eta: formatPortEta(port.eta),
+      })),
     shipper_id: Number(input.shipperId),
     consignee_id: Number(input.consigneeId),
     notify_id: Number(input.notifyId),

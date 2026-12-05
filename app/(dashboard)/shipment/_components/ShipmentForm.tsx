@@ -318,7 +318,7 @@ export default function ShipmentForm() {
       containerNumber &&
       !isValidSealNumber(containerNumber)
     ) {
-      toast.error(
+      alert(
         "Container Number must be 4 letters followed by 7 numbers, with no spaces or special characters."
       )
       return

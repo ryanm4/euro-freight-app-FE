@@ -28,6 +28,7 @@ export interface CreateBillOfLadingPayload {
   actual_etd: string | null
   actual_eta: string | null
   arrival_port: string
+  final_place_of_delivery: string | null
   inland_location: string
   mbl_mawb_no: string
   house_bl_no: string
@@ -58,6 +59,7 @@ export interface CreateBillOfLadingInput {
   estimatedTimeOfDelivery: string
   estimatedTimeOfArrival: string
   arrivalPort: string
+  finalPlaceOfDelivery: string
   inlandLocation: string
   mblMawbNo: string
   house_bl_no: string
@@ -106,6 +108,7 @@ function buildBillOfLadingPayload(
     actual_etd: input.actualTimeOfDelivery ? formatDate(input.actualTimeOfDelivery) : null,
     actual_eta: input.actualTimeOfArrival ? formatDate(input.actualTimeOfArrival) : null,
     arrival_port: input.arrivalPort,
+    final_place_of_delivery: input.finalPlaceOfDelivery || null,
     inland_location: input.inlandLocation,
     mbl_mawb_no: input.mblMawbNo,
     house_bl_no: input.house_bl_no,

@@ -41,7 +41,7 @@ import { IconCalendarFilled, IconPlus, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parse } from "date-fns"
 import { useParams, useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { fetchShipments } from "@/lib/api/shipments"
 import ShipmentSelectionTable from "../../_components/ShipmentSelectionTable"
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
@@ -114,6 +114,7 @@ export default function HBLHABWEdit() {
   const [dischargePort, setDischargePort] = useState("")
   const [isDischargePortEditable, setIsDischargePortEditable] = useState(false)
   const [finalPlaceOfDelivery, setFinalPlaceOfDelivery] = useState("")
+  const hasManuallyEditedFinalPlace = useRef(false)
   const [actualTimeOfArrival, setActualTimeOfArrival] = useState("")
   const [actualTimeOfDelivery, setActualTimeOfDelivery] = useState("")
   const [arrivalPort, setArrivalPort] = useState("")
@@ -157,6 +158,23 @@ export default function HBLHABWEdit() {
   )
   const seaPortOptions = destinationCodes.filter(
     (port) => port.type === "SEA"
+  )
+  const finalPlaceOptions =
+    type === "AIR" ? airDestinationOptions : seaPortOptions
+  const normalizedFinalPlace = finalPlaceOfDelivery.trim().toLowerCase()
+  const selectedFinalPlaceCode = finalPlaceOptions.find(
+    (port) =>
+      port.code.toLowerCase() === normalizedFinalPlace ||
+      port.name.toLowerCase() === normalizedFinalPlace ||
+      `${port.code} - ${port.name}`.toLowerCase() === normalizedFinalPlace ||
+      normalizedFinalPlace.startsWith(`${port.code.toLowerCase()} - `) ||
+      port.code
+        .split("-")
+        .slice(1)
+        .join("-")
+        .trim()
+        .toLowerCase()
+        .startsWith(normalizedFinalPlace)
   )
   const normalizedAirDestination = destination.trim().toLowerCase()
   const selectedAirDestinationPort = normalizedAirDestination
@@ -212,6 +230,9 @@ export default function HBLHABWEdit() {
     setActualTimeOfDelivery(toDateInputValue(hbl.actual_etd))
     setActualTimeOfArrival(toDateInputValue(hbl.actual_eta))
     setArrivalPort(hbl.arrival_port ?? "")
+    setFinalPlaceOfDelivery(hbl.final_place_of_delivery ?? "")
+    hasManuallyEditedFinalPlace.current =
+      hbl.final_place_of_delivery != null
     setInlandLocation(hbl.inland_location ?? "")
     setNoOfPieces(hbl.no_pieces != null ? String(hbl.no_pieces) : "")
     setGrossWeight(hbl.gross_weight ?? "")
@@ -426,6 +447,9 @@ export default function HBLHABWEdit() {
 
   useEffect(() => {
     if (selectedShipmentIds.size === 0) {
+      if (!hasManuallyEditedFinalPlace.current) {
+        setFinalPlaceOfDelivery("")
+      }
       setVesselName("")
       setVoyageNo("")
       setOrigin("")
@@ -472,7 +496,9 @@ export default function HBLHABWEdit() {
       setDestination(dest)
       setOriginPort(origPort)
       setDischargePort(dischPort)
-      setFinalPlaceOfDelivery(finalDeliv)
+      if (!hasManuallyEditedFinalPlace.current) {
+        setFinalPlaceOfDelivery(finalDeliv)
+      }
       setEstimatedTimeOfDelivery(etdVal)
       setEstimatedTimeOfArrival(etaVal)
       setArrivalPort(dischPort)
@@ -618,6 +644,8 @@ export default function HBLHABWEdit() {
         estimatedTimeOfDelivery,
         estimatedTimeOfArrival,
         arrivalPort,
+        finalPlaceOfDelivery:
+          selectedFinalPlaceCode?.code ?? finalPlaceOfDelivery,
         inlandLocation,
         mblMawbNo,
         house_bl_no,
@@ -1069,7 +1097,7 @@ export default function HBLHABWEdit() {
                     placeholder="Selected shipment Flight Number"
                     value={voyageNo || vesselName}
                     readOnly={true}
-                    className="h-9 cursor-default rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none disabled:opacity-100"
+                    className="h-9 cursor-text rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none"
                   />
                 </div>
 
@@ -1362,13 +1390,46 @@ export default function HBLHABWEdit() {
                   >
                     Final Place of Delivery
                   </Label>
-                  <Input
-                    id="final-place-of-delivery"
-                    placeholder="Selected shipment Final Place of Delivery"
-                    value={finalPlaceOfDelivery || destination}
-                    readOnly={true}
-                    className="h-9 cursor-default rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none disabled:opacity-100"
-                  />
+                  <Select
+                    value={selectedFinalPlaceCode?.code ?? finalPlaceOfDelivery}
+                    onValueChange={(value) => {
+                      hasManuallyEditedFinalPlace.current = true
+                      setFinalPlaceOfDelivery(value)
+                    }}
+                    disabled={
+                      isLoadingDestinationCodes || isDestinationCodesError
+                    }
+                  >
+                    <SelectTrigger
+                      id="final-place-of-delivery"
+                      className="h-9 w-full border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100"
+                    >
+                      <SelectValue
+                        placeholder={
+                          isLoadingDestinationCodes
+                            ? "Loading destinations..."
+                            : "Select final place of delivery"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                      {finalPlaceOfDelivery && !selectedFinalPlaceCode && (
+                        <SelectItem value={finalPlaceOfDelivery}>
+                          {finalPlaceOfDelivery}
+                        </SelectItem>
+                      )}
+                      {finalPlaceOptions.map((port) => (
+                        <SelectItem key={port.id} value={port.code}>
+                          {port.code} - {port.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {isDestinationCodesError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      Failed to load destination codes.
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">
@@ -1412,7 +1473,7 @@ export default function HBLHABWEdit() {
                     ETA Final Delivery Place
                   </Label>
                   <Popover>
-                    <PopoverTrigger asChild disabled={true}>
+                    <PopoverTrigger asChild disabled={false}>
                       <Button
                         id="actual-time-of-delivery"
                         variant="outline"

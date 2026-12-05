@@ -14,6 +14,7 @@ export interface HBL_HAWB {
   actual_etd?: string | null
   actual_eta?: string | null
   arrival_port?: string | null
+  final_place_of_delivery?: string | null
   ports?: {
     id?: number
     port: string

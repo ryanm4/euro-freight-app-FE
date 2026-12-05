@@ -163,7 +163,8 @@ export default function HBLHAWBByID() {
         destination: data?.inland_location ?? "",
         originPort: "",
         dischargePort: data?.arrival_port ?? "",
-        finalPlaceOfDelivery: data?.inland_location ?? "",
+        finalPlaceOfDelivery:
+          data?.final_place_of_delivery ?? data?.inland_location ?? "",
         estimatedTimeOfDelivery: data?.etd ?? "",
         estimatedTimeOfArrival: data?.eta ?? "",
         actualTimeOfDelivery: data?.actual_etd ?? "",
@@ -184,7 +185,11 @@ export default function HBLHAWBByID() {
       s.destination ?? s.discharge_port ?? s.final_place_of_delivery ?? ""
     const origPort = s.origin_port ?? s.origin ?? ""
     const dischPort = s.discharge_port ?? s.destination ?? ""
-    const finalDeliv = s.final_place_of_delivery ?? s.destination ?? ""
+    const finalDeliv =
+      data?.final_place_of_delivery ??
+      s.final_place_of_delivery ??
+      s.destination ??
+      ""
     const etdVal = s.etd_colombo ?? s.etd_origin ?? data?.etd ?? ""
     const etaVal =
       s.eta_discharge_port ??
@@ -767,10 +772,9 @@ export default function HBLHAWBByID() {
                     <Input
                       id="final-place-of-delivery"
                       placeholder="Selected shipment Final Place of Delivery"
-                      value={
-                        shipmentValues.finalPlaceOfDelivery ||
-                        shipmentValues.destination
-                      }
+                      value={formatDestinationValue(
+                        shipmentValues.finalPlaceOfDelivery
+                      )}
                       readOnly
                       className={inputClass}
                     />

@@ -26,7 +26,7 @@ import { IconCalendarFilled, IconPlus, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { format, isValid, parse } from "date-fns"
 import { useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import ShipmentSelectionTable from "./ShipmentSelectionTable"
 import { getUserType } from "@/hooks/common-hooks"
 
@@ -69,6 +69,7 @@ export default function HBLHABWForm() {
   const [originPort, setOriginPort] = useState("")
   const [dischargePort, setDischargePort] = useState("")
   const [finalPlaceOfDelivery, setFinalPlaceOfDelivery] = useState("")
+  const hasManuallyEditedFinalPlace = useRef(false)
   const [actualTimeOfArrival, setActualTimeOfArrival] = useState("")
   const [actualTimeOfDelivery, setActualTimeOfDelivery] = useState("")
   const [arrivalPort, setArrivalPort] = useState("")
@@ -110,6 +111,27 @@ export default function HBLHABWForm() {
     (port) => port.type === "AIR"
   )
   const seaPortOptions = destinationCodes.filter((port) => port.type === "SEA")
+  const finalPlaceOptions =
+    type === "AIR" ? airDestinationOptions : seaPortOptions
+  const normalizedFinalPlaceOfDelivery =
+    finalPlaceOfDelivery.trim().toLowerCase()
+  const selectedFinalPlaceCode = finalPlaceOptions.find(
+    (port) =>
+      port.code.toLowerCase() === normalizedFinalPlaceOfDelivery ||
+      port.name.toLowerCase() === normalizedFinalPlaceOfDelivery ||
+      `${port.code} - ${port.name}`.toLowerCase() ===
+        normalizedFinalPlaceOfDelivery ||
+      normalizedFinalPlaceOfDelivery.startsWith(
+        `${port.code.toLowerCase()} - `
+      ) ||
+      port.code
+        .split("-")
+        .slice(1)
+        .join("-")
+        .trim()
+        .toLowerCase()
+        .startsWith(normalizedFinalPlaceOfDelivery)
+  )
   const normalizedAirDestination = destination.trim().toLowerCase()
   const selectedAirDestinationPort = normalizedAirDestination
     ? airDestinationOptions.find(
@@ -216,6 +238,7 @@ export default function HBLHABWForm() {
 
   useEffect(() => {
     if (selectedShipmentIds.size === 0) {
+      hasManuallyEditedFinalPlace.current = false
       setMblMawbNo("")
       setVesselName("")
       setVoyageNo("")
@@ -265,7 +288,9 @@ export default function HBLHABWForm() {
       setDestination(dest)
       setOriginPort(origPort)
       setDischargePort(dischPort)
-      setFinalPlaceOfDelivery(finalDeliv)
+      if (!hasManuallyEditedFinalPlace.current) {
+        setFinalPlaceOfDelivery(finalDeliv)
+      }
       setEstimatedTimeOfDelivery(etdVal)
       setEstimatedTimeOfArrival(etaVal)
       setArrivalPort(dischPort)
@@ -475,6 +500,8 @@ export default function HBLHABWForm() {
         estimatedTimeOfDelivery,
         estimatedTimeOfArrival,
         arrivalPort,
+        finalPlaceOfDelivery:
+          selectedFinalPlaceCode?.code ?? finalPlaceOfDelivery,
         inlandLocation,
         mblMawbNo,
         house_bl_no,
@@ -873,7 +900,7 @@ export default function HBLHABWForm() {
                       placeholder="Selected shipment Flight Number"
                       value={voyageNo || vesselName}
                       readOnly={true}
-                      className="h-9 cursor-default rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none disabled:opacity-100"
+                      className="h-9 cursor-text rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none"
                     />
                   </div>
 
@@ -1116,13 +1143,48 @@ export default function HBLHABWForm() {
                     >
                       Final Place of Delivery
                     </Label>
-                    <Input
-                      id="final-place-of-delivery"
-                      placeholder="Selected shipment Final Place of Delivery"
-                      value={finalPlaceOfDelivery || destination}
-                      readOnly={true}
-                      className="h-9 cursor-default rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none disabled:opacity-100"
-                    />
+                    <Select
+                      value={
+                        selectedFinalPlaceCode?.code ?? finalPlaceOfDelivery
+                      }
+                      onValueChange={(value) => {
+                        hasManuallyEditedFinalPlace.current = true
+                        setFinalPlaceOfDelivery(value)
+                      }}
+                      disabled={
+                        isLoadingDestinationCodes || isDestinationCodesError
+                      }
+                    >
+                      <SelectTrigger
+                        id="final-place-of-delivery"
+                        className="h-9 w-full border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100"
+                      >
+                        <SelectValue
+                          placeholder={
+                            isLoadingDestinationCodes
+                              ? "Loading destinations..."
+                              : "Select final place of delivery"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                        {finalPlaceOfDelivery && !selectedFinalPlaceCode && (
+                          <SelectItem value={finalPlaceOfDelivery}>
+                            {finalPlaceOfDelivery}
+                          </SelectItem>
+                        )}
+                        {finalPlaceOptions.map((port) => (
+                          <SelectItem key={port.id} value={port.code}>
+                            {port.code} - {port.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {isDestinationCodesError && (
+                      <p role="alert" className="text-xs text-destructive">
+                        Failed to load destination codes.
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">

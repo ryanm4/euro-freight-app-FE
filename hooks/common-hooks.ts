@@ -4,6 +4,10 @@ import { CLIENT_LIST } from "@/modules/clients/types"
 
 export type UserType = "sea" | "air" | "admin"
 
+export function isValidSealNumber(value: string): boolean {
+  return /^[A-Za-z]{4}\d{7}$/.test(value)
+}
+
 export function isClientUser(): boolean {
   const groups: unknown = getUser()?.groups
   return (

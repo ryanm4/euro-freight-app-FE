@@ -67,7 +67,7 @@ import {
 } from "@/lib/api/goods_dispatch_notes"
 import { fetchPackingListsByType } from "@/lib/api/packing_lists"
 import { fetchWharfStaff } from "@/lib/api/wharf_staff"
-import { getUserType } from "@/hooks/common-hooks"
+import { getUserType, isValidSealNumber } from "@/hooks/common-hooks"
 import { hasClientType } from "@/modules/clients/utils"
 import { CLIENT_LIST } from "@/modules/clients/types"
 import { cn, isValidContainerNo } from "@/lib/utils"
@@ -635,6 +635,15 @@ export default function GDNEdit() {
       )
       return
     }
+    if (
+      transportMode === "FCL container" &&
+      !isValidSealNumber(primarySealNo)
+    ) {
+      alert(
+        "Primary Seal No must be 4 letters followed by 7 numbers, with no spaces or special characters."
+      )
+      return
+    }
     if (!driver) {
       alert("Please select a Driver.")
       return
@@ -1064,7 +1073,8 @@ export default function GDNEdit() {
                       </Label>
                       <Input
                         id="primary-seal-no"
-                        placeholder="Enter Primary Seal Number"
+                        placeholder="ABCD1234567"
+                        maxLength={11}
                         value={primarySealNo}
                         onChange={(e) => setPrimarySealNo(e.target.value)}
                         className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"

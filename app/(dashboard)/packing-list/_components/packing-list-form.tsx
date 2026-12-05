@@ -921,7 +921,14 @@ export default function PackingListForm({
                         </SelectTrigger>
                         <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                           {Object.values(PackingListStatus).map((status) => (
-                            <SelectItem key={status} value={status}>
+                            <SelectItem
+                              key={status}
+                              value={status}
+                              disabled={
+                                status === PackingListStatus.SHIPPED ||
+                                status === PackingListStatus.CANCELLED
+                              }
+                            >
                               {status}
                             </SelectItem>
                           ))}

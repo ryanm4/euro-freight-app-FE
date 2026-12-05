@@ -6,6 +6,14 @@ export const CLIENT_TYPES = {
   NOTIFY_PARTY: 4,
 }
 
+export const CLIENT_TYPE_OPTIONS = [
+  { id: 1, name: "Client" },
+  { id: 2, name: "Supplier" },
+  { id: 3, name: "Notify Party" },
+  { id: 4, name: "Consignee" },
+  { id: 5, name: "Forwarder" },
+] as const
+
 export const port_codes = [
   // SEA Ports
   {

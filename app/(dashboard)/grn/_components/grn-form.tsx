@@ -33,11 +33,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { fetchClients } from "@/lib/api/clients"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchGDNs } from "@/lib/api/goods_dispatch_notes"
 import { createGoodsReceiveNote } from "@/lib/api/goods_receive_notes"
 import { fetchRecipients } from "@/lib/api/recipients"
 import { getUserType } from "@/hooks/common-hooks"
-import { UserRole } from "@/lib/enums/user-role"
+import { hasClientType } from "@/modules/clients/utils"
+import { CLIENT_LIST } from "@/modules/clients/types"
 import { cn } from "@/lib/utils"
 import { GOODS_DELIVER_NOTE } from "@/modules/gdn/types"
 import { IconCalendarFilled, IconTrash } from "@tabler/icons-react"
@@ -114,21 +116,27 @@ export default function GoodsReceiveNoteForm() {
     queryFn: fetchRecipients,
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   const clientOptions = useMemo(() => {
-    return (
-      data?.data?.filter((client: any) => client.type === UserRole.Client) || []
-    )
+    return data?.data?.filter((client: CLIENT_LIST) =>
+      hasClientType(client, "Client")
+    ) || []
   }, [data])
 
   const forwarderOptions = useMemo(() => {
-    return (
-      data?.data?.filter((client: any) => client.type === UserRole.Forwarder) ||
-      []
-    )
+    return data?.data?.filter((client: CLIENT_LIST) =>
+      hasClientType(client, "Forwarder")
+    ) || []
   }, [data])
 
   const manufacturerOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Supplier) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Supplier")
+    ) || []
   }, [data])
 
   const rows: GOODS_DELIVER_NOTE[] = useMemo(() => {
@@ -200,6 +208,23 @@ export default function GoodsReceiveNoteForm() {
   const lockedShipTo = useMemo(() => {
     return selectedPackingListRows[0]?.ship_to ?? null
   }, [selectedPackingListRows])
+
+  const lockedShipToDisplay = useMemo(() => {
+    if (!lockedShipTo) return ""
+
+    const normalizedShipTo = lockedShipTo.trim().toLowerCase()
+    const destination = destinationCodes.find(
+      (code) =>
+        code.code.toLowerCase() === normalizedShipTo ||
+        code.name.toLowerCase() === normalizedShipTo ||
+        `${code.code} - ${code.name}`.toLowerCase() === normalizedShipTo ||
+        normalizedShipTo.startsWith(`${code.code.toLowerCase()} - `)
+    )
+
+    return destination
+      ? `${destination.code} - ${destination.name}`
+      : lockedShipTo
+  }, [destinationCodes, lockedShipTo])
 
   // const quantity = useMemo(
   //   () =>
@@ -601,7 +626,7 @@ export default function GoodsReceiveNoteForm() {
                 <Input
                   id="destination"
                   placeholder="Enter Destination"
-                  value={lockedShipTo ?? ""}
+                  value={lockedShipToDisplay}
                   className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
                   disabled
                 />

@@ -1,11 +1,15 @@
 "use client"
 
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { CLIENT_TYPES } from "@/config/enum"
+import {
+  getClientTypeBadgeClassName,
+  getLegacyClientTypeName,
+} from "@/hooks/common-hooks"
 import { fetchClientById } from "@/lib/api/clients"
 import { CLIENT_LIST } from "@/modules/clients/types"
 import { useQuery } from "@tanstack/react-query"
@@ -22,17 +26,13 @@ export default function ClientDetailsPage() {
   const inputClass =
     "h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 opacity-100 read-only:cursor-default"
 
-  const typeKey = client
-    ? Object.entries(CLIENT_TYPES).find(
-        ([, value]) => String(value) === String(client.type)
-      )?.[0]
-    : undefined
-  const typeLabel = typeKey
-    ? typeKey
-        .replace("_", " ")
-        .toLowerCase()
-        .replace(/\b\w/g, (character) => character.toUpperCase())
-    : String(client?.type ?? "")
+  const clientTypes = client
+    ? client.client_types?.length
+      ? client.client_types
+      : client.type !== null
+        ? [{ id: client.type, name: getLegacyClientTypeName(client.type) }]
+        : []
+    : []
 
   return (
     <div className="mx-6 mb-6 space-y-5">
@@ -117,13 +117,22 @@ export default function ClientDetailsPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="client-type">Type</Label>
-              <Input
-                id="client-type"
-                value={typeLabel}
-                readOnly
-                className={inputClass}
-              />
+              <Label>Client Types</Label>
+              <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-md border border-zinc-700 bg-[#0A0A0A] px-3 py-1.5">
+                {clientTypes.length > 0 ? (
+                  clientTypes.map((clientType) => (
+                    <Badge
+                      key={clientType.id}
+                      variant="secondary"
+                      className={getClientTypeBadgeClassName(clientType.name)}
+                    >
+                      {clientType.name}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-sm text-muted-foreground">—</span>
+                )}
+              </div>
             </div>
 
             <div className="flex flex-col gap-1.5">

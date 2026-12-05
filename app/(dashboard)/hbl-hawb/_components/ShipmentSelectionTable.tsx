@@ -125,7 +125,7 @@ export default function ShipmentSelectionTable({
               colSpan={readOnly ? 8 : 9}
               className="h-24 text-center text-sm text-zinc-500"
             >
-              No planned shipments found.
+              No eligible shipments found.
             </TableCell>
           </TableRow>
         )}

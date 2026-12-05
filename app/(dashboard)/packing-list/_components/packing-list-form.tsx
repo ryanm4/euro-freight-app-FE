@@ -47,10 +47,10 @@ import {
 import { fetchClients } from "@/lib/api/clients"
 import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { SHIPPING_MODE_OPTIONS } from "@/lib/constants"
-import { UserRole } from "@/lib/enums/user-role"
 import { cn } from "@/lib/utils"
 import { getUserType } from "@/hooks/common-hooks"
 import { CLIENT_LIST } from "@/modules/clients/types"
+import { hasClientType } from "@/modules/clients/utils"
 import { packingListSchema } from "@/modules/packing-list/validation"
 import { PackingListStatus } from "@/modules/packing-list/types"
 import { PurchaseOrderApi } from "@/modules/purchase-order/api"
@@ -186,13 +186,14 @@ export default function PackingListForm({
         : shippingMode === "FCL" || shippingMode === "LCL"
           ? "SEA"
           : undefined
+    const normalizedValue = value.trim().toLowerCase()
     const match = destinationCodes.find(
       (port) =>
         port.type === portType &&
-        (port.code === value ||
-          port.name === value ||
-          formatDestinationLabel(port) === value ||
-          value.startsWith(`${port.code} - `))
+        (port.code.toLowerCase() === normalizedValue ||
+          port.name.toLowerCase() === normalizedValue ||
+          formatDestinationLabel(port).toLowerCase() === normalizedValue ||
+          normalizedValue.startsWith(`${port.code.toLowerCase()} - `))
     )
 
     return match?.code ?? value
@@ -237,23 +238,21 @@ export default function PackingListForm({
   })
 
   const clientOptions = useMemo(() => {
-    return (
-      data?.data?.filter((client: any) => client.type === UserRole.Client) || []
-    )
+    return data?.data?.filter((client: CLIENT_LIST) =>
+      hasClientType(client, "Client")
+    ) || []
   }, [data])
 
   const manufacturerOptions = useMemo(() => {
-    return (
-      data?.data?.filter((client: any) => client.type === UserRole.Supplier) ||
-      []
-    )
+    return data?.data?.filter((client: CLIENT_LIST) =>
+      hasClientType(client, "Supplier")
+    ) || []
   }, [data])
 
   const forwarderOptions = useMemo(() => {
-    return (
-      data?.data?.filter((client: any) => client.type === UserRole.Forwarder) ||
-      []
-    )
+    return data?.data?.filter((client: CLIENT_LIST) =>
+      hasClientType(client, "Forwarder")
+    ) || []
   }, [data])
 
   // Auto-populate all items from uploaded data when arriving from the upload flow
@@ -789,6 +788,7 @@ export default function PackingListForm({
                     <FormLabel className="mb-1">Ship To</FormLabel>
                     <FormControl>
                       <Select
+                        key={`${shippingMode}-${field.value}`}
                         value={field.value || ""}
                         onValueChange={field.onChange}
                         disabled={
@@ -804,7 +804,25 @@ export default function PackingListForm({
                                 ? "Loading destination codes..."
                                 : "Select Ship To"
                             }
-                          />
+                          >
+                            {(() => {
+                              const normalizedValue =
+                                field.value?.trim().toLowerCase() ?? ""
+                              const selectedPort = shipToOptions.find(
+                                (port) =>
+                                  port.code.toLowerCase() === normalizedValue ||
+                                  port.name.toLowerCase() === normalizedValue ||
+                                  formatDestinationLabel(port).toLowerCase() ===
+                                    normalizedValue ||
+                                  normalizedValue.startsWith(
+                                    `${port.code.toLowerCase()} - `
+                                  )
+                              )
+                              return selectedPort
+                                ? formatDestinationLabel(selectedPort)
+                                : field.value || ""
+                            })()}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent className="rounded-md border-neutral-700 bg-[#0A0A0A] text-neutral-100">
                           {shipToOptions.map((port) => (

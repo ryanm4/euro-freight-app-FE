@@ -13,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchGoodsReceiveNoteById } from "@/lib/api/goods_receive_notes"
 import { GRNStatus } from "@/modules/grn/types"
 import { useQuery } from "@tanstack/react-query"
@@ -43,6 +44,7 @@ interface SelectedGdn {
   container_no: string | null
   gross_weight: string
   gross_volume: string
+
   measurements: MeasurementRow[]
 }
 
@@ -57,6 +59,7 @@ interface GrnData {
   status: string
   quantity: number | string
   remarks: string
+  actual_carton_count: string | null
   gdn: SelectedGdn | null
   actualMeasurements: MeasurementRow[]
   ship_to: string | null
@@ -76,6 +79,7 @@ const createGRNObject = (grn: any): GrnData => {
     status: grn.status ?? "—",
     quantity: grn.quantity ?? "—",
     remarks: grn.comments ?? "—",
+    actual_carton_count: grn.actual_carton_count ?? "—",
     gdn: gdnSource
       ? {
           id: gdnSource.id,
@@ -110,6 +114,11 @@ export default function GrnByID() {
     queryFn: () => fetchGoodsReceiveNoteById(id),
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   const formatDateValue = (val?: string) => {
     if (!val) return ""
     try {
@@ -124,6 +133,23 @@ export default function GrnByID() {
     if (!res?.data) return null
     return createGRNObject(res.data)
   }, [res])
+
+  const shipToDisplay = useMemo(() => {
+    if (!grn?.ship_to) return ""
+
+    const normalizedShipTo = grn.ship_to.trim().toLowerCase()
+    const destination = destinationCodes.find(
+      (code) =>
+        code.code.toLowerCase() === normalizedShipTo ||
+        code.name.toLowerCase() === normalizedShipTo ||
+        `${code.code} - ${code.name}`.toLowerCase() === normalizedShipTo ||
+        normalizedShipTo.startsWith(`${code.code.toLowerCase()} - `)
+    )
+
+    return destination
+      ? `${destination.code} - ${destination.name}`
+      : grn.ship_to
+  }, [destinationCodes, grn])
 
   const totalActualVolume = useMemo(() => {
     if (!grn) return 0
@@ -275,7 +301,7 @@ export default function GrnByID() {
                   Destination
                 </Label>
                 <Input
-                  value={grn.ship_to ?? ""}
+                  value={shipToDisplay}
                   disabled
                   className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-60"
                 />
@@ -310,6 +336,16 @@ export default function GrnByID() {
                 </Label>
                 <Input
                   value={grn.gdn?.cartoons ?? "—"}
+                  disabled
+                  className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-medium text-foreground">
+                  Actual Carton Count
+                </Label>
+                <Input
+                  value={grn?.actual_carton_count ?? "—"}
                   disabled
                   className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-60"
                 />
@@ -569,7 +605,7 @@ export default function GrnByID() {
                           {row.packages ?? row.total}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
-                          {row.weight ?? '0.0000'}
+                          {row.weight ?? "0.0000"}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.uom}

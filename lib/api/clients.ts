@@ -4,7 +4,7 @@ export interface CreateClientPayload {
   contact_no: string
   contact_person: string
   status: string
-  type: string | number
+  client_type_ids: number[]
   created_by?: string
 }
 

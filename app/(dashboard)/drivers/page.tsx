@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input"
 import { fetchClients } from "@/lib/api/clients"
 import { fetchDrivers } from "@/lib/api/drivers"
 import { DRIVER_LIST } from "@/modules/drivers/types"
-import { UserRole } from "@/lib/enums/user-role"
+import { CLIENT_LIST } from "@/modules/clients/types"
+import { hasClientType } from "@/modules/clients/utils"
 import { IconPlus, IconSearch } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
@@ -31,13 +32,10 @@ export default function DriversPage() {
   })
 
   const manufacturers = useMemo(() => {
-    const clients = Array.isArray(clientsResponse)
+    const clients: CLIENT_LIST[] = Array.isArray(clientsResponse)
       ? clientsResponse
       : (clientsResponse?.data ?? [])
-    return clients.filter(
-      (client: { type: string | number }) =>
-        Number(client.type) === UserRole.Supplier
-    )
+    return clients.filter((client) => hasClientType(client, "Supplier"))
   }, [clientsResponse])
 
   const drivers = useMemo(() => {

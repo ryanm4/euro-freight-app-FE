@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,8 +16,8 @@ import {
   IconPencil,
   IconTrash,
 } from "@tabler/icons-react"
-import { CLIENT_TYPES } from "@/config/enum"
 import { ColumnDef } from "@tanstack/react-table"
+import { getClientTypeBadgeClassName, getLegacyClientTypeName } from "@/hooks/common-hooks"
 
 interface ClientTableActions {
   onEdit?: (id: string) => void
@@ -59,20 +60,35 @@ export const clientColumns = (
       ),
     },
     {
-      accessorKey: "type",
-      header: "Type",
+      id: "types",
+      accessorFn: (client) =>
+        client.client_types?.length
+          ? client.client_types.map((type) => type.name).join(", ")
+          : getLegacyClientTypeName(client.type),
+      header: "Types",
       cell: ({ row }) => {
-        const val = row.original.type
-        const typeKey = Object.entries(CLIENT_TYPES).find(
-          ([_, value]) => String(value) === String(val)
-        )?.[0]
-        const displayVal = typeKey
-          ? typeKey
-              .replace("_", " ")
-              .toLowerCase()
-              .replace(/\b\w/g, (c) => c.toUpperCase())
-          : String(val)
-        return <span className="capitalize">{displayVal}</span>
+        const clientTypes = row.original.client_types?.length
+          ? row.original.client_types
+          : [
+              {
+                id: row.original.type ?? "none",
+                name: getLegacyClientTypeName(row.original.type),
+              },
+            ]
+
+        return (
+          <div className="flex flex-wrap gap-1">
+            {clientTypes.map((type) => (
+              <Badge
+                key={type.id}
+                variant="secondary"
+                className={getClientTypeBadgeClassName(type.name)}
+              >
+                {type.name}
+              </Badge>
+            ))}
+          </div>
+        )
       },
     },
     {

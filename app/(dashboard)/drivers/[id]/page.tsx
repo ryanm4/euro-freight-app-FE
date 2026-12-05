@@ -6,10 +6,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { fetchClients } from "@/lib/api/clients"
 import { fetchDriverById } from "@/lib/api/drivers"
-import { UserRole } from "@/lib/enums/user-role"
 import { DRIVER_LIST } from "@/modules/drivers/types"
 import { useQuery } from "@tanstack/react-query"
 import { CLIENT_LIST } from "@/modules/clients/types"
+import { hasClientType } from "@/modules/clients/utils"
 import { useParams, useRouter } from "next/navigation"
 
 const readOnlyFieldClass =
@@ -36,7 +36,7 @@ export default function DriverDetailsPage() {
     : (clientsResponse?.data ?? [])
   const manufacturer = clients.find(
     (client) =>
-      Number(client.type) === UserRole.Supplier &&
+      hasClientType(client, "Supplier") &&
       String(client.id) === String(driver?.manufacturer_id)
   )
 

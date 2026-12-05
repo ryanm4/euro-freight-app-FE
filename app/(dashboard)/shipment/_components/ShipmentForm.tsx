@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getUserType } from "@/hooks/common-hooks"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchFlights } from "@/lib/api/flights"
 import { fetchVessels } from "@/lib/api/vessels"
 import type { FLIGHT_LIST } from "@/modules/flights/types"
@@ -50,6 +51,28 @@ function parseFlightList(response: unknown): FLIGHT_LIST[] {
   throw new Error("Invalid flights response")
 }
 
+function formatDestinationList(
+  value: string,
+  destinationCodes: { code: string; name: string }[]
+) {
+  return value
+    .split(", ")
+    .map((destinationValue) => {
+      const normalizedValue = destinationValue.trim().toLowerCase()
+      const match = destinationCodes.find(
+        (destinationCode) =>
+          destinationCode.code.toLowerCase() === normalizedValue ||
+          destinationCode.name.toLowerCase() === normalizedValue ||
+          `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+            normalizedValue ||
+          normalizedValue.startsWith(`${destinationCode.code.toLowerCase()} - `)
+      )
+
+      return match ? `${match.code} - ${match.name}` : destinationValue
+    })
+    .join(", ")
+}
+
 export default function ShipmentForm() {
   const router = useRouter()
   const userType = getUserType()
@@ -84,6 +107,30 @@ export default function ShipmentForm() {
   const [isDestinationEditable, setIsDestinationEditable] = useState(false)
   const [etdOrigin, setEtdOrigin] = useState("")
   const [etaDestination, setEtaDestination] = useState("")
+
+  const {
+    data: destinationCodes = [],
+    isLoading: isLoadingDestinationCodes,
+    isError: isDestinationCodesError,
+  } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+  const availableDestinationCodes = destinationCodes.filter(
+    (destinationCode) => destinationCode.type.toUpperCase() === mode
+  )
+  const normalizedDestination = destination.trim().toLowerCase()
+  const selectedDestinationCode = availableDestinationCodes.find(
+    (destinationCode) =>
+      destinationCode.code.toLowerCase() === normalizedDestination ||
+      destinationCode.name.toLowerCase() === normalizedDestination ||
+      `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+        normalizedDestination ||
+      normalizedDestination.startsWith(
+        `${destinationCode.code.toLowerCase()} - `
+      )
+  )
+  const destinationSelectValue = selectedDestinationCode?.code ?? destination
 
   // Fetch GRNs based on completed status and mode query parameter
   const { data: grnsRes } = useQuery({
@@ -120,8 +167,7 @@ export default function ShipmentForm() {
 
   const handleAirlineChange = (airline: string) => {
     const currentFlightMatchesAirline = flights.some(
-      (item) =>
-        item.airline === airline && item.flight_number === flightNumber
+      (item) => item.airline === airline && item.flight_number === flightNumber
     )
     setAirlineShippingLine(airline)
     if (!currentFlightMatchesAirline) setFlightNumber("")
@@ -173,7 +219,7 @@ export default function ShipmentForm() {
     const selectedGrns = grns.filter((g: any) => selectedGRNIds.has(g.id))
     const shipTos: string[] = []
     selectedGrns.forEach((g: any) => {
-      (g.packing_lists ?? []).forEach((pl: any) => {
+      ;(g.packing_lists ?? []).forEach((pl: any) => {
         if (pl.ship_to && !shipTos.includes(pl.ship_to)) {
           shipTos.push(pl.ship_to)
         }
@@ -187,12 +233,7 @@ export default function ShipmentForm() {
     if (!isFinalPlaceEditable) {
       setFinalPlaceOfDelivery(autoDestination)
     }
-  }, [
-    selectedGRNIds,
-    grns,
-    isDestinationEditable,
-    isFinalPlaceEditable,
-  ])
+  }, [selectedGRNIds, grns, isDestinationEditable, isFinalPlaceEditable])
 
   const toggleGrnRow = (id: number) => {
     setSelectedGRNIds((prev) => {
@@ -207,7 +248,7 @@ export default function ShipmentForm() {
       const selectedGrns = grns.filter((g: any) => prev.has(g.id))
       const activeShipTos: string[] = []
       selectedGrns.forEach((g: any) => {
-        (g.packing_lists ?? []).forEach((pl: any) => {
+        ;(g.packing_lists ?? []).forEach((pl: any) => {
           if (
             pl.ship_to &&
             pl.ship_to.trim() &&
@@ -273,43 +314,43 @@ export default function ShipmentForm() {
       const payload =
         mode === "AIR"
           ? {
-            ...basePayload,
-            vessel_name: null,
-            voyage_number: null,
-            origin_port: null,
-            discharge_port: null,
-            final_place_of_delivery: null,
-            etd_colombo: null,
-            eta_discharge_port: null,
-            eta_final_delivery_place: null,
-            container_number: null,
-            container_size: null,
-            final_seal_no: null,
-            flight_number: flightNumber || null,
-            origin: origin || null,
-            destination: destination || null,
-            etd_origin: etdOrigin || null,
-            eta_destination: etaDestination || null,
-          }
+              ...basePayload,
+              vessel_name: null,
+              voyage_number: null,
+              origin_port: null,
+              discharge_port: null,
+              final_place_of_delivery: null,
+              etd_colombo: null,
+              eta_discharge_port: null,
+              eta_final_delivery_place: null,
+              container_number: null,
+              container_size: null,
+              final_seal_no: null,
+              flight_number: flightNumber || null,
+              origin: origin || null,
+              destination: destination || null,
+              etd_origin: etdOrigin || null,
+              eta_destination: etaDestination || null,
+            }
           : {
-            ...basePayload,
-            vessel_name: vesselName || null,
-            voyage_number: voyageNumber || null,
-            origin_port: originPort || null,
-            discharge_port: dischargePort || null,
-            final_place_of_delivery: finalPlaceOfDelivery || null,
-            etd_colombo: etdColombo || null,
-            eta_discharge_port: etaDischargePort || null,
-            eta_final_delivery_place: etaFinalDeliveryPlace || null,
-            container_number: containerNumber || null,
-            container_size: containerSize || null,
-            final_seal_no: finalSealNo || null,
-            flight_number: null,
-            origin: null,
-            destination: null,
-            etd_origin: null,
-            eta_destination: null,
-          }
+              ...basePayload,
+              vessel_name: vesselName || null,
+              voyage_number: voyageNumber || null,
+              origin_port: originPort || null,
+              discharge_port: dischargePort || null,
+              final_place_of_delivery: finalPlaceOfDelivery || null,
+              etd_colombo: etdColombo || null,
+              eta_discharge_port: etaDischargePort || null,
+              eta_final_delivery_place: etaFinalDeliveryPlace || null,
+              container_number: containerNumber || null,
+              container_size: containerSize || null,
+              final_seal_no: finalSealNo || null,
+              flight_number: null,
+              origin: null,
+              destination: null,
+              etd_origin: null,
+              eta_destination: null,
+            }
 
       await createShipment(payload)
       router.push("/shipment")
@@ -446,7 +487,10 @@ export default function ShipmentForm() {
                     isLoadingFlights || isFlightsError || flights.length === 0
                   }
                 >
-                  <SelectTrigger id="airline" className={`${inputClass} w-full`}>
+                  <SelectTrigger
+                    id="airline"
+                    className={`${inputClass} w-full`}
+                  >
                     <SelectValue
                       placeholder={
                         isLoadingFlights
@@ -505,12 +549,12 @@ export default function ShipmentForm() {
                           flight.airline === airlineShippingLine
                       )
                       .map((flight) => (
-                      <SelectItem
-                        key={flight.id}
-                        value={flight.flight_number}
-                      >
-                        {flight.flight_number}
-                      </SelectItem>
+                        <SelectItem
+                          key={flight.id}
+                          value={flight.flight_number}
+                        >
+                          {flight.flight_number}
+                        </SelectItem>
                       ))}
                   </SelectContent>
                 </Select>
@@ -546,14 +590,51 @@ export default function ShipmentForm() {
                 >
                   Destination
                 </Label>
-                <Input
-                  id="destination"
-                  placeholder="Destination"
-                  value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
-                  className={`${inputClass} font-medium text-zinc-100 ${userType === "admin" && isDestinationEditable ? "" : "cursor-not-allowed opacity-100"}`}
-                  readOnly={userType !== "admin" || !isDestinationEditable}
-                />
+                <Select
+                  value={destinationSelectValue}
+                  onValueChange={setDestination}
+                  disabled={
+                    userType !== "admin" ||
+                    !isDestinationEditable ||
+                    isLoadingDestinationCodes ||
+                    isDestinationCodesError
+                  }
+                >
+                  <SelectTrigger
+                    id="destination"
+                    className={`${inputClass} font-medium text-zinc-100 w-full ${userType === "admin" && isDestinationEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                  >
+                    <SelectValue
+                      placeholder={
+                        isLoadingDestinationCodes
+                          ? "Loading destinations..."
+                          : "Select destination"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {destination &&
+                      !selectedDestinationCode &&
+                      !isLoadingDestinationCodes && (
+                        <SelectItem value={destination}>
+                          {formatDestinationList(destination, destinationCodes)}
+                        </SelectItem>
+                      )}
+                    {availableDestinationCodes.map((destinationCode) => (
+                      <SelectItem
+                        key={destinationCode.id}
+                        value={destinationCode.code}
+                      >
+                        {destinationCode.code} - {destinationCode.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isDestinationCodesError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    Failed to load destination codes.
+                  </p>
+                )}
                 {userType === "admin" && (
                   <Label
                     htmlFor="edit-destination"
@@ -676,10 +757,7 @@ export default function ShipmentForm() {
                     {vessels.map((vessel) => {
                       const vesselCodeName = `${vessel.code} - ${vessel.name}`
                       return (
-                        <SelectItem
-                          key={vessel.id}
-                          value={vesselCodeName}
-                        >
+                        <SelectItem key={vessel.id} value={vesselCodeName}>
                           {vesselCodeName}
                         </SelectItem>
                       )

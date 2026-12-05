@@ -1,7 +1,9 @@
 "use client"
 
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -12,7 +14,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { CLIENT_TYPES } from "@/config/enum"
+import { CLIENT_TYPE_OPTIONS } from "@/config/enum"
+import {
+  getClientTypeBadgeClassName,
+  getLegacyClientTypeName,
+} from "@/hooks/common-hooks"
 import { fetchClientById, updateClient } from "@/lib/api/clients"
 import { CLIENT_LIST } from "@/modules/clients/types"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -35,7 +41,17 @@ function ClientEditForm({ client }: { client: CLIENT_LIST }) {
   const [status, setStatus] = useState(
     client.status?.toLowerCase() === "inactive" ? "inactive" : "active"
   )
-  const [type, setType] = useState(String(client.type))
+  const [clientTypes, setClientTypes] = useState<number[]>(() => {
+    if (client.client_types?.length) {
+      return client.client_types.map((clientType) => clientType.id)
+    }
+
+    const legacyTypeName = getLegacyClientTypeName(client.type).toLowerCase()
+    const legacyType = CLIENT_TYPE_OPTIONS.find(
+      (clientType) => clientType.name.toLowerCase() === legacyTypeName
+    )
+    return legacyType ? [legacyType.id] : []
+  })
   const [isSaving, setIsSaving] = useState(false)
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
@@ -43,6 +59,11 @@ function ClientEditForm({ client }: { client: CLIENT_LIST }) {
 
     if (!name.trim()) {
       toast.error("Please enter a client name")
+      return
+    }
+
+    if (clientTypes.length === 0) {
+      toast.error("Please select at least one client type")
       return
     }
 
@@ -56,7 +77,7 @@ function ClientEditForm({ client }: { client: CLIENT_LIST }) {
         contact_no: contactNo,
         contact_person: contactPerson,
         status,
-        type: Number(type),
+        client_type_ids: clientTypes,
       })
 
       toast.success("Client updated successfully!", { id: toastId })
@@ -136,25 +157,34 @@ function ClientEditForm({ client }: { client: CLIENT_LIST }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="client-type">Type</Label>
-            <Select value={type} onValueChange={(value) => value && setType(value)}>
-              <SelectTrigger
-                id="client-type"
-                className={`${fieldClass} w-full`}
-              >
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent className="border-zinc-700 bg-neutral-900 text-zinc-100">
-                {Object.entries(CLIENT_TYPES).map(([key, value]) => (
-                  <SelectItem key={value} value={String(value)}>
-                    {key
-                      .replace("_", " ")
-                      .toLowerCase()
-                      .replace(/\b\w/g, (character) => character.toUpperCase())}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label className="text-xs font-medium text-foreground">
+              Client Types *
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {CLIENT_TYPE_OPTIONS.map((clientType) => (
+                <label
+                  key={clientType.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-700 px-3 py-2 text-sm"
+                >
+                  <Checkbox
+                    checked={clientTypes.includes(clientType.id)}
+                    onCheckedChange={(checked) =>
+                      setClientTypes((current) =>
+                        checked
+                          ? [...current, clientType.id]
+                          : current.filter((id) => id !== clientType.id)
+                      )
+                    }
+                  />
+                  <Badge
+                    variant="secondary"
+                    className={getClientTypeBadgeClassName(clientType.name)}
+                  >
+                    {clientType.name}
+                  </Badge>
+                </label>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">

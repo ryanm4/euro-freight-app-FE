@@ -3,6 +3,7 @@
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { getUserType } from "@/hooks/common-hooks"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchShipments } from "@/lib/api/shipments"
 import { SHIPMENT } from "@/modules/shipment/types"
 import { IconPlus } from "@tabler/icons-react"
@@ -27,13 +28,18 @@ export default function ShipmentPage() {
     queryFn: () => fetchShipments(shippingMode),
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   const actions = {
     onEdit: (id: string) => router.push(`/shipment/${id}/edit`),
     onDelete: (id: string) => {},
     onView: (id: string) => router.push(`/shipment/${id}`),
   }
 
-  const columns = shipmentColumns(actions)
+  const columns = shipmentColumns(actions, undefined, destinationCodes)
 
   return (
     <div className="mt-3 flex flex-1 flex-col gap-4 p-[24px] pt-0">

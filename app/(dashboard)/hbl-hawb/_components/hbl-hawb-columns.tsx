@@ -8,6 +8,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { getUserType, isClientUser } from "@/hooks/common-hooks"
+import { DESTINATION_CODE } from "@/modules/destination-codes/types"
 import { HBL_HAWB } from "@/modules/hbl-hawb/types"
 import {
   IconArrowsSort,
@@ -27,7 +28,8 @@ interface HBLHAWBTableActions {
 
 export const hblHawbColumns = (
   actions: HBLHAWBTableActions,
-  options?: { canModify?: boolean }
+  options?: { canModify?: boolean },
+  destinationCodes: DESTINATION_CODE[] = []
 ): ColumnDef<HBL_HAWB>[] => {
   const canModify = options?.canModify ?? true
   const userType = getUserType()
@@ -35,6 +37,27 @@ export const hblHawbColumns = (
 
   const formatDate = (date?: string | null) =>
     date ? format(new Date(date), "dd/MMM/yy") : "N/A"
+  const formatArrivalPort = (value?: string | null) => {
+    if (!value) return "N/A"
+
+    return value
+      .split(", ")
+      .map((arrivalPort) => {
+        const normalizedValue = arrivalPort.trim().toLowerCase()
+        const destinationCode = destinationCodes.find(
+          (code) =>
+            code.code.toLowerCase() === normalizedValue ||
+            code.name.toLowerCase() === normalizedValue ||
+            `${code.code} - ${code.name}`.toLowerCase() === normalizedValue ||
+            normalizedValue.startsWith(`${code.code.toLowerCase()} - `)
+        )
+
+        return destinationCode
+          ? `${destinationCode.code} - ${destinationCode.name}`
+          : arrivalPort
+      })
+      .join(", ")
+  }
 
   return [
     {
@@ -154,7 +177,9 @@ export const hblHawbColumns = (
     {
       accessorKey: "arrival_port",
       header: "Arrival Port",
-      cell: ({ row }) => <div>{row.original.arrival_port ?? "N/A"}</div>,
+      cell: ({ row }) => (
+        <div>{formatArrivalPort(row.original.arrival_port)}</div>
+      ),
     },
     {
       accessorKey: "inland_location",

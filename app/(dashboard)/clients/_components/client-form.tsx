@@ -1,18 +1,14 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { CLIENT_TYPES } from "@/config/enum"
+import { CLIENT_TYPE_OPTIONS } from "@/config/enum"
 import { createClient } from "@/lib/api/clients"
+import { getClientTypeBadgeClassName } from "@/hooks/common-hooks"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -28,14 +24,19 @@ export default function ClientForm() {
   const [address, setAddress] = useState("")
   const [contactNo, setContactNo] = useState("")
   const [contactPerson, setContactPerson] = useState("")
-  const [status, setStatus] = useState("Active")
-  const [type, setType] = useState(String(CLIENT_TYPES.FORWARDER))
+  const status = "Active"
+  const [clientTypes, setClientTypes] = useState<number[]>([5])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!name.trim()) {
       toast.error("Please enter a client name")
+      return
+    }
+
+    if (clientTypes.length === 0) {
+      toast.error("Please select at least one client type")
       return
     }
 
@@ -49,7 +50,7 @@ export default function ClientForm() {
         contact_no: contactNo,
         contact_person: contactPerson,
         status,
-        type: Number(type),
+        client_type_ids: clientTypes,
         created_by: "ryan", // Hardcoded ryan as per requirement
       })
 
@@ -57,9 +58,12 @@ export default function ClientForm() {
       await queryClient.invalidateQueries({ queryKey: ["clients"] })
       router.push("/clients")
       router.refresh()
-    } catch (err: any) {
+    } catch (err) {
       console.error(err)
-      toast.error(err?.message ?? "Failed to create client", { id: toastId })
+      toast.error(
+        err instanceof Error ? err.message : "Failed to create client",
+        { id: toastId }
+      )
     } finally {
       setIsSaving(false)
     }
@@ -145,31 +149,37 @@ export default function ClientForm() {
             />
           </div>
 
-          {/* Type */}
+          {/* Client Types */}
           <div className="flex flex-col gap-1.5">
-            <Label
-              htmlFor="type"
-              className="text-xs font-medium text-foreground"
-            >
-              Type
+            <Label className="text-xs font-medium text-foreground">
+              Client Types *
             </Label>
-            <Select value={type} onValueChange={setType}>
-              <SelectTrigger
-                id="type"
-                className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
-              >
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent className="border-zinc-700 bg-neutral-900 text-zinc-100">
-                {Object.entries(CLIENT_TYPES).map(([key, val]) => (
-                  <SelectItem key={val} value={String(val)}>
-                    {key.replace("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex flex-wrap gap-2">
+              {CLIENT_TYPE_OPTIONS.map((clientType) => (
+                <label
+                  key={clientType.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-700 px-3 py-2 text-sm"
+                >
+                  <Checkbox
+                    checked={clientTypes.includes(clientType.id)}
+                    onCheckedChange={(checked) =>
+                      setClientTypes((current) =>
+                        checked
+                          ? [...current, clientType.id]
+                          : current.filter((id) => id !== clientType.id)
+                      )
+                    }
+                  />
+                  <Badge
+                    variant="secondary"
+                    className={getClientTypeBadgeClassName(clientType.name)}
+                  >
+                    {clientType.name}
+                  </Badge>
+                </label>
+              ))}
+            </div>
           </div>
-
 
           {/* Address */}
           <div className="flex flex-col gap-1.5 md:col-span-2">

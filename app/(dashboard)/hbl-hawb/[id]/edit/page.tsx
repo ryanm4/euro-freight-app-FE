@@ -27,7 +27,8 @@ import {
 } from "@/lib/api/bill_of_lading"
 import { fetchClients } from "@/lib/api/clients"
 import { fetchGRNs } from "@/lib/api/goods_receive_notes"
-import { UserRole } from "@/lib/enums/user-role"
+import { hasClientType } from "@/modules/clients/utils"
+import { CLIENT_LIST } from "@/modules/clients/types"
 import { cn } from "@/lib/utils"
 import {
   Select,
@@ -150,17 +151,25 @@ export default function HBLHABWEdit() {
   const seaPortOptions = destinationCodes.filter(
     (port) => port.type === "SEA"
   )
-  const selectedAirDestination =
-    airDestinationOptions.find(
+  const normalizedAirDestination = destination.trim().toLowerCase()
+  const selectedAirDestinationPort = normalizedAirDestination
+    ? airDestinationOptions.find(
       (port) =>
-        port.code.toLowerCase() === destination.trim().toLowerCase() ||
+        port.code.toLowerCase() === normalizedAirDestination ||
+        port.name.toLowerCase() === normalizedAirDestination ||
+        `${port.code} - ${port.name}`.toLowerCase() ===
+          normalizedAirDestination ||
         port.code
           .split("-")
           .slice(1)
           .join("-")
+          .trim()
           .toLowerCase()
-          .startsWith(destination.trim().toLowerCase())
-    )?.code ?? destination
+          .startsWith(normalizedAirDestination)
+    )
+    : undefined
+  const selectedAirDestination =
+    selectedAirDestinationPort?.code ?? destination
   const currentDischargePort = dischargePort || destination
   const selectedDischargePort =
     seaPortOptions.find(
@@ -275,23 +284,33 @@ export default function HBLHABWEdit() {
   })
 
   const clientOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Client) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Client")
+    ) || []
   }, [data])
 
   const manufacturerOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Supplier) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Supplier")
+    ) || []
   }, [data])
 
   const shipperOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Supplier) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Supplier")
+    ) || []
   }, [data])
 
   const consigneeOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Consignee) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Consignee")
+    ) || []
   }, [data])
 
   const notifierOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Notifier) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Notify Party")
+    ) || []
   }, [data])
 
   const partyOptions = useMemo(() => data?.data || [], [data])
@@ -354,7 +373,11 @@ export default function HBLHABWEdit() {
     raw.forEach((s: any) => {
       if (!merged.some((m: any) => Number(m.id) === Number(s.id))) {
         const statusLower = s.status?.trim().toLowerCase()
-        if (statusLower === "planned" || statusLower === "draft") {
+        if (
+          statusLower === "planned" ||
+          statusLower === "draft" ||
+          statusLower === "completed"
+        ) {
           if (shipmentMode === "AIR") {
             const isAir =
               s.flight_number ||
@@ -396,7 +419,6 @@ export default function HBLHABWEdit() {
 
   useEffect(() => {
     if (selectedShipmentIds.size === 0) {
-      setMblMawbNo("")
       setVesselName("")
       setVoyageNo("")
       setOrigin("")
@@ -407,7 +429,6 @@ export default function HBLHABWEdit() {
       setEstimatedTimeOfDelivery("")
       setEstimatedTimeOfArrival("")
       setArrivalPort("")
-      setInlandLocation("")
       setNoOfPieces("")
       setTotalPiecesCount("")
       setGrossWeight("")
@@ -438,7 +459,6 @@ export default function HBLHABWEdit() {
         s.eta_final_delivery_place ??
         ""
 
-      setMblMawbNo(s.mbl_mawb_no ?? "")
       setVesselName(vesselOrAirline)
       setVoyageNo(voyageOrFlight)
       setOrigin(orig)
@@ -449,7 +469,6 @@ export default function HBLHABWEdit() {
       setEstimatedTimeOfDelivery(etdVal)
       setEstimatedTimeOfArrival(etaVal)
       setArrivalPort(dischPort)
-      setInlandLocation(finalDeliv)
 
       const grnIds = new Set<number>()
       let totalCartonCount = 0
@@ -889,8 +908,8 @@ export default function HBLHABWEdit() {
                   id="mbl-mawb-no"
                   placeholder="Selected shipment MBL / MAWB No"
                   value={mblMawbNo}
-                  readOnly={true}
-                  className="h-9 cursor-default rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none disabled:opacity-100"
+                  onChange={(e) => setMblMawbNo(e.target.value)}
+                  className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-500 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -1117,7 +1136,7 @@ export default function HBLHABWEdit() {
                         )}
                       {airDestinationOptions.map((port) => (
                         <SelectItem key={port.id} value={port.code}>
-                          {port.code}
+                          {port.code} - {port.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1448,6 +1467,21 @@ export default function HBLHABWEdit() {
                 </div>
               </>
             )}
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="inland_location"
+                className="text-xs font-medium text-foreground"
+              >
+                Inland Location
+              </Label>
+              <Input
+                id="inland_location"
+                placeholder="Enter Inland Location"
+                value={inlandLocation}
+                onChange={(e) => setInlandLocation(e.target.value)}
+                className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
+              />
+            </div>
           </div>
         </div>
 

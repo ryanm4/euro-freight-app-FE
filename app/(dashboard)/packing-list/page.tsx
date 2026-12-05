@@ -3,6 +3,7 @@
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 import { Button } from "@/components/ui/button"
 import { fetchPackingLists } from "@/lib/api/packing_lists"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { getUserType } from "@/hooks/common-hooks"
 import { PACKING_LIST } from "@/modules/packing-list/types"
 import { IconPlus } from "@tabler/icons-react"
@@ -38,7 +39,15 @@ export default function PackingListPage() {
     staleTime: 0,
   })
 
-  const columns = useMemo(() => packingListColumns(actions), [actions])
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
+  const columns = useMemo(
+    () => packingListColumns(actions, undefined, destinationCodes),
+    [actions, destinationCodes]
+  )
 
   return (
     <div className="mt-3 flex flex-1 flex-col gap-4 p-6 pt-0">

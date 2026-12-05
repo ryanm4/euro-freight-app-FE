@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 import { Button } from "@/components/ui/button"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchGRNs } from "@/lib/api/goods_receive_notes"
 import { fetchShipmentById } from "@/lib/api/shipments"
 import { SHIPMENT } from "@/modules/shipment/types"
@@ -60,6 +61,11 @@ export default function ShipmentByID() {
     queryFn: () => fetchGRNs(),
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   const data = res?.data as SHIPMENT | undefined
 
   const allGRNs = useMemo(() => {
@@ -85,6 +91,28 @@ export default function ShipmentByID() {
 
   if (isLoading) return <div className="p-6">Loading…</div>
   if (isError || !data) return <div className="p-6">Not found</div>
+
+  const formatDestinationValue = (value?: string | null) => {
+    if (!value) return ""
+
+    return String(value)
+      .split(", ")
+      .map((destinationValue) => {
+        const normalizedValue = destinationValue.trim().toLowerCase()
+        const destinationCode = destinationCodes.find(
+          (code) =>
+            code.code.toLowerCase() === normalizedValue ||
+            code.name.toLowerCase() === normalizedValue ||
+            `${code.code} - ${code.name}`.toLowerCase() === normalizedValue ||
+            normalizedValue.startsWith(`${code.code.toLowerCase()} - `)
+        )
+
+        return destinationCode
+          ? `${destinationCode.code} - ${destinationCode.name}`
+          : destinationValue
+      })
+      .join(", ")
+  }
 
   const inputClass =
     "h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 placeholder:text-zinc-500 focus-visible:outline-none cursor-default opacity-100 disabled:opacity-100"
@@ -259,7 +287,7 @@ export default function ShipmentByID() {
                 <Input
                   id="destination"
                   placeholder="Destination"
-                  value={data.destination ?? ""}
+                  value={formatDestinationValue(data.destination)}
                   readOnly
                   className={inputClass}
                 />
@@ -385,7 +413,7 @@ export default function ShipmentByID() {
                 <Input
                   id="discharge-port"
                   placeholder="Enter Discharge Port"
-                  value={data.discharge_port ?? ""}
+                  value={formatDestinationValue(data.discharge_port)}
                   readOnly
                   className={inputClass}
                 />

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchGRNs } from "@/lib/api/goods_receive_notes"
 import { fetchShipmentById, updateShipment } from "@/lib/api/shipments"
 
@@ -42,6 +43,28 @@ const inferMode = (shipment: SHIPMENT): Mode => {
   return ""
 }
 
+const formatDestinationList = (
+  value: string,
+  destinationCodes: { code: string; name: string }[]
+) =>
+  value
+    .split(", ")
+    .map((destinationValue) => {
+      const normalizedValue = destinationValue.trim().toLowerCase()
+      const destinationCode = destinationCodes.find(
+        (code) =>
+          code.code.toLowerCase() === normalizedValue ||
+          code.name.toLowerCase() === normalizedValue ||
+          `${code.code} - ${code.name}`.toLowerCase() === normalizedValue ||
+          normalizedValue.startsWith(`${code.code.toLowerCase()} - `)
+      )
+
+      return destinationCode
+        ? `${destinationCode.code} - ${destinationCode.name}`
+        : destinationValue
+    })
+    .join(", ")
+
 export default function ShipmentEdit() {
   const userType = getUserType()
   const { id } = useParams<{ id: string }>()
@@ -55,6 +78,15 @@ export default function ShipmentEdit() {
     queryKey: ["shipment", id],
     queryFn: () => fetchShipmentById(id),
     enabled: !!id,
+  })
+
+  const {
+    data: destinationCodes = [],
+    isLoading: isLoadingDestinationCodes,
+    isError: isDestinationCodesError,
+  } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
   })
 
   const [mode, setMode] = useState<Mode>("")
@@ -85,6 +117,23 @@ export default function ShipmentEdit() {
     container_size: "",
     final_seal_no: "",
   })
+
+  const airDestinationCodes = destinationCodes.filter(
+    (destinationCode) => destinationCode.type.toUpperCase() === "AIR"
+  )
+  const normalizedDestination = formData.destination.trim().toLowerCase()
+  const selectedDestinationCode = airDestinationCodes.find(
+    (destinationCode) =>
+      destinationCode.code.toLowerCase() === normalizedDestination ||
+      destinationCode.name.toLowerCase() === normalizedDestination ||
+      `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+        normalizedDestination ||
+      normalizedDestination.startsWith(
+        `${destinationCode.code.toLowerCase()} - `
+      )
+  )
+  const destinationSelectValue =
+    selectedDestinationCode?.code ?? formData.destination
 
   // Populate form when API data is loaded
   useEffect(() => {
@@ -579,14 +628,56 @@ export default function ShipmentEdit() {
                   >
                     Destination
                   </Label>
-                  <Input
-                    id="destination"
-                    placeholder="Destination"
-                    value={formData.destination}
-                    onChange={(e) => handleChange("destination", e.target.value)}
-                    className={`${inputClass} border-zinc-700 bg-[#0A0A0A] font-medium text-zinc-100 ${userType === "admin" && isDestinationEditable ? "" : "cursor-not-allowed opacity-100"}`}
-                    readOnly={userType !== "admin" || !isDestinationEditable}
-                  />
+                  <Select
+                    value={destinationSelectValue}
+                    onValueChange={(value) =>
+                      handleChange("destination", value)
+                    }
+                    disabled={
+                      userType !== "admin" ||
+                      !isDestinationEditable ||
+                      isLoadingDestinationCodes ||
+                      isDestinationCodesError
+                    }
+                  >
+                    <SelectTrigger
+                      id="destination"
+                      className={`${inputClass} border-zinc-700 bg-[#0A0A0A] font-medium text-zinc-100 w-full ${userType === "admin" && isDestinationEditable ? "" : "cursor-not-allowed opacity-100"}`}
+                    >
+                      <SelectValue
+                        placeholder={
+                          isLoadingDestinationCodes
+                            ? "Loading destinations..."
+                            : "Select destination"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                      {formData.destination &&
+                        !selectedDestinationCode &&
+                        !isLoadingDestinationCodes && (
+                          <SelectItem value={formData.destination}>
+                            {formatDestinationList(
+                              formData.destination,
+                              destinationCodes
+                            )}
+                          </SelectItem>
+                        )}
+                      {airDestinationCodes.map((destinationCode) => (
+                        <SelectItem
+                          key={destinationCode.id}
+                          value={destinationCode.code}
+                        >
+                          {destinationCode.code} - {destinationCode.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {isDestinationCodesError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      Failed to load destination codes.
+                    </p>
+                  )}
                   {userType === "admin" && (
                     <Label
                       htmlFor="edit-destination"

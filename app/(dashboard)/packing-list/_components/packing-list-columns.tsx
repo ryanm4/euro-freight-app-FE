@@ -8,6 +8,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { PACKING_LIST, PackingListStatus } from "@/modules/packing-list/types"
+import { DESTINATION_CODE } from "@/modules/destination-codes/types"
 import {
   IconArrowsSort,
   IconCloudDownload,
@@ -27,7 +28,8 @@ interface PackingListTableActions {
 
 export const packingListColumns = (
   actions: PackingListTableActions,
-  options?: { canModify?: boolean }
+  options?: { canModify?: boolean },
+  destinationCodes: DESTINATION_CODE[] = []
 ): ColumnDef<PACKING_LIST>[] => {
   const canModify = options?.canModify ?? true
 
@@ -116,6 +118,23 @@ export const packingListColumns = (
     {
       accessorKey: "ship_to",
       header: "Destination",
+      cell: ({ row }) => {
+        const shipTo = row.original.ship_to
+        if (!shipTo) return "—"
+
+        const normalizedShipTo = shipTo.trim().toLowerCase()
+        const destination = destinationCodes.find(
+          (code) =>
+            code.code.toLowerCase() === normalizedShipTo ||
+            code.name.toLowerCase() === normalizedShipTo ||
+            `${code.code} - ${code.name}`.toLowerCase() === normalizedShipTo ||
+            normalizedShipTo.startsWith(`${code.code.toLowerCase()} - `)
+        )
+
+        return destination
+          ? `${destination.code} - ${destination.name}`
+          : shipTo
+      },
     },
     {
       accessorKey: "total_gross_weight_kg",

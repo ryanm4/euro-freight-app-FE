@@ -18,7 +18,7 @@ import {
 } from "@/lib/api/drivers"
 import { DRIVER_LIST } from "@/modules/drivers/types"
 import { CLIENT_LIST } from "@/modules/clients/types"
-import { UserRole } from "@/lib/enums/user-role"
+import { hasClientType } from "@/modules/clients/utils"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { FormEvent, useMemo, useState } from "react"
@@ -51,9 +51,7 @@ export default function DriverForm({ driver }: { driver?: DRIVER_LIST }) {
     const clients: CLIENT_LIST[] = Array.isArray(clientsResponse)
       ? clientsResponse
       : (clientsResponse?.data ?? [])
-    return clients.filter(
-      (client) => Number(client.type) === UserRole.Supplier
-    )
+    return clients.filter((client) => hasClientType(client, "Supplier"))
   }, [clientsResponse])
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {

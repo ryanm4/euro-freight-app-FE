@@ -19,7 +19,8 @@ import { createBillOfLading } from "@/lib/api/bill_of_lading"
 import { fetchClients } from "@/lib/api/clients"
 import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchShipments } from "@/lib/api/shipments"
-import { UserRole } from "@/lib/enums/user-role"
+import { hasClientType } from "@/modules/clients/utils"
+import { CLIENT_LIST } from "@/modules/clients/types"
 import { cn } from "@/lib/utils"
 import { IconCalendarFilled, IconPlus, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
@@ -104,20 +105,26 @@ export default function HBLHABWForm() {
   const airDestinationOptions = destinationCodes.filter(
     (port) => port.type === "AIR"
   )
-  const seaPortOptions = destinationCodes.filter(
-    (port) => port.type === "SEA"
-  )
-  const selectedAirDestination =
-    airDestinationOptions.find(
+  const seaPortOptions = destinationCodes.filter((port) => port.type === "SEA")
+  const normalizedAirDestination = destination.trim().toLowerCase()
+  const selectedAirDestinationPort = normalizedAirDestination
+    ? airDestinationOptions.find(
       (port) =>
-        port.code.toLowerCase() === destination.trim().toLowerCase() ||
+        port.code.toLowerCase() === normalizedAirDestination ||
+        port.name.toLowerCase() === normalizedAirDestination ||
+        `${port.code} - ${port.name}`.toLowerCase() ===
+          normalizedAirDestination ||
         port.code
           .split("-")
           .slice(1)
           .join("-")
+          .trim()
           .toLowerCase()
-          .startsWith(destination.trim().toLowerCase())
-    )?.code ?? destination
+          .startsWith(normalizedAirDestination)
+    )
+    : undefined
+  const selectedAirDestination =
+    selectedAirDestinationPort?.code ?? destination
   const currentDischargePort = dischargePort || destination
   const selectedDischargePort =
     seaPortOptions.find(
@@ -160,7 +167,13 @@ export default function HBLHABWForm() {
 
     return raw.filter((s: any) => {
       const statusLower = s.status?.trim().toLowerCase()
-      if (statusLower !== "planned" && statusLower !== "draft") return false
+      if (
+        statusLower !== "planned" &&
+        statusLower !== "draft" &&
+        statusLower !== "completed"
+      ) {
+        return false
+      }
 
       if (shipmentMode === "AIR") {
         const isAir =
@@ -352,35 +365,41 @@ export default function HBLHABWForm() {
 
   const clientOptions = useMemo(() => {
     return (
-      data?.data?.filter((client: any) => client.type === UserRole.Client) || []
+      data?.data?.filter((client: CLIENT_LIST) =>
+        hasClientType(client, "Client")
+      ) || []
     )
   }, [data])
 
   const manufacturerOptions = useMemo(() => {
     return (
-      data?.data?.filter((client: any) => client.type === UserRole.Supplier) ||
-      []
+      data?.data?.filter((client: CLIENT_LIST) =>
+        hasClientType(client, "Supplier")
+      ) || []
     )
   }, [data])
 
   const shipperOptions = useMemo(() => {
     return (
-      data?.data?.filter((client: any) => client.type === UserRole.Supplier) ||
-      []
+      data?.data?.filter((client: CLIENT_LIST) =>
+        hasClientType(client, "Supplier")
+      ) || []
     )
   }, [data])
 
   const consigneeOptions = useMemo(() => {
     return (
-      data?.data?.filter((client: any) => client.type === UserRole.Consignee) ||
-      []
+      data?.data?.filter((client: CLIENT_LIST) =>
+        hasClientType(client, "Consignee")
+      ) || []
     )
   }, [data])
 
   const notifierOptions = useMemo(() => {
     return (
-      data?.data?.filter((client: any) => client.type === UserRole.Notifier) ||
-      []
+      data?.data?.filter((client: CLIENT_LIST) =>
+        hasClientType(client, "Notify Party")
+      ) || []
     )
   }, [data])
 
@@ -695,8 +714,8 @@ export default function HBLHABWForm() {
                   id="mbl-mawb-no"
                   placeholder="Selected shipment MBL / MAWB No"
                   value={mblMawbNo}
-                  readOnly={true}
-                  className="h-9 cursor-default rounded-md border-zinc-700 bg-[#0A0A0A] text-sm font-semibold text-zinc-100 opacity-100 placeholder:text-zinc-500 focus-visible:outline-none disabled:opacity-100"
+                  onChange={(e) => setMblMawbNo(e.target.value)}
+                  className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-500 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -899,7 +918,7 @@ export default function HBLHABWForm() {
                           )}
                         {airDestinationOptions.map((port) => (
                           <SelectItem key={port.id} value={port.code}>
-                            {port.code}
+                            {port.code} - {port.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1281,6 +1300,21 @@ export default function HBLHABWForm() {
                 </Popover>
               </div> */}
             </div>
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="inland_location"
+                className="text-xs font-medium text-foreground"
+              >
+                Inland Location
+              </Label>
+              <Input
+                id="inland_location"
+                placeholder="Enter Inland Location"
+                value={inlandLocation}
+                onChange={(e) => setInlandLocation(e.target.value)}
+                className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
+              />
+            </div>
           </div>
         </div>
 
@@ -1308,22 +1342,6 @@ export default function HBLHABWForm() {
                   placeholder="Enter Arrival Port"
                   value={arrivalPort}
                   onChange={(e) => setArrivalPort(e.target.value)}
-                  className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
-                />
-              </div> */}
-
-              {/* <div className="flex flex-col gap-1.5">
-                <Label
-                  htmlFor="inland-location"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Inland Location
-                </Label>
-                <Input
-                  id="inland-location"
-                  placeholder="Enter Inland Location"
-                  value={inlandLocation}
-                  onChange={(e) => setInlandLocation(e.target.value)}
                   className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
                 />
               </div> */}

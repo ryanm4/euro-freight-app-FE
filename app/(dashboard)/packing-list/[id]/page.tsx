@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { fetchPackingListById } from "@/lib/api/packing_lists"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { useQuery } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { useParams, useRouter } from "next/navigation"
@@ -46,6 +47,14 @@ export default function PackingListViewPage() {
     queryFn: () => fetchPackingListById(id),
     refetchOnMount: "always",
     staleTime: 0,
+  })
+
+  const {
+    data: destinationCodes = [],
+    isLoading: isLoadingDestinationCodes,
+  } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
   })
 
   const formatDateValue = (val?: string | null) => {
@@ -80,6 +89,21 @@ export default function PackingListViewPage() {
   }
 
   const d = res.data
+  const formatDestinationLabel = (port: { code: string; name: string }) =>
+    `${port.code} - ${port.name}`
+  const shipToDisplay = isLoadingDestinationCodes
+    ? d.ship_to ?? "—"
+    : (() => {
+        if (!d.ship_to) return "—"
+        const match = destinationCodes.find(
+          (port) =>
+            port.code === d.ship_to ||
+            port.name === d.ship_to ||
+            formatDestinationLabel(port) === d.ship_to ||
+            d.ship_to.startsWith(`${port.code} - `)
+        )
+        return match ? formatDestinationLabel(match) : d.ship_to
+      })()
   const canEdit = [PackingListStatus.DRAFT, PackingListStatus.COMPLETED].includes(
     String(d.status ?? "").trim().toUpperCase() as PackingListStatus
   )
@@ -245,7 +269,7 @@ export default function PackingListViewPage() {
               </Label>
               <Input
                 id="view-ship-to"
-                value={d.ship_to ?? "—"}
+                value={shipToDisplay}
                 disabled
                 className={inputCls}
               />

@@ -59,6 +59,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { fetchClients } from "@/lib/api/clients"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchDrivers } from "@/lib/api/drivers"
 import {
   fetchGoodsDispatchNoteById,
@@ -67,7 +68,8 @@ import {
 import { fetchPackingListsByType } from "@/lib/api/packing_lists"
 import { fetchWharfStaff } from "@/lib/api/wharf_staff"
 import { getUserType } from "@/hooks/common-hooks"
-import { UserRole } from "@/lib/enums/user-role"
+import { hasClientType } from "@/modules/clients/utils"
+import { CLIENT_LIST } from "@/modules/clients/types"
 import { cn, isValidContainerNo } from "@/lib/utils"
 import { IconCalendarFilled, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
@@ -186,6 +188,11 @@ export default function GDNEdit() {
     queryFn: fetchClients,
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   const selectedDispatchLocation = DISPATCH_LOCATION_OPTIONS.find(
     (option) => option.value === deliveredTo
   )
@@ -215,15 +222,21 @@ export default function GDNEdit() {
   )
 
   const manufacturerOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Supplier) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Supplier")
+    ) || []
   }, [data])
 
   const clientOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Client) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Client")
+    ) || []
   }, [data])
 
   const forwarderOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Forwarder) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Forwarder")
+    ) || []
   }, [data])
 
   const updateDraftField = (
@@ -415,6 +428,23 @@ export default function GDNEdit() {
   const lockedShipTo = useMemo(() => {
     return selectedPackingListRows[0]?.shipTo ?? null
   }, [selectedPackingListRows])
+
+  const lockedShipToDisplay = useMemo(() => {
+    if (!lockedShipTo) return ""
+
+    const normalizedShipTo = lockedShipTo.trim().toLowerCase()
+    const destination = destinationCodes.find(
+      (code) =>
+        code.code.toLowerCase() === normalizedShipTo ||
+        code.name.toLowerCase() === normalizedShipTo ||
+        `${code.code} - ${code.name}`.toLowerCase() === normalizedShipTo ||
+        normalizedShipTo.startsWith(`${code.code.toLowerCase()} - `)
+    )
+
+    return destination
+      ? `${destination.code} - ${destination.name}`
+      : lockedShipTo
+  }, [destinationCodes, lockedShipTo])
 
   const selectedDriver = useMemo(
     () => driverOptions.find((d: any) => String(d.id) === driver),
@@ -838,7 +868,7 @@ export default function GDNEdit() {
                   <Input
                     id="gdn-destination"
                     placeholder="Enter Destination"
-                    value={lockedShipTo ?? ""}
+                    value={lockedShipToDisplay}
                     disabled
                     className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
                   />

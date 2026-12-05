@@ -21,6 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { getUserType, isClientUser } from "@/hooks/common-hooks"
 import { fetchBillOfLadingById } from "@/lib/api/bill_of_lading"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchShipments } from "@/lib/api/shipments"
 import { cn } from "@/lib/utils"
 import { IconCalendarFilled } from "@tabler/icons-react"
@@ -58,6 +59,11 @@ export default function HBLHAWBByID() {
   const { data: shipmentsData } = useQuery({
     queryKey: ["shipments"],
     queryFn: () => fetchShipments(),
+  })
+
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
   })
 
   const data = res?.data
@@ -109,6 +115,28 @@ export default function HBLHAWBByID() {
     }
     return set
   }, [data])
+
+  const formatDestinationValue = (value?: string | null) => {
+    if (!value) return ""
+
+    return value
+      .split(", ")
+      .map((destinationValue) => {
+        const normalizedValue = destinationValue.trim().toLowerCase()
+        const destinationCode = destinationCodes.find(
+          (code) =>
+            code.code.toLowerCase() === normalizedValue ||
+            code.name.toLowerCase() === normalizedValue ||
+            `${code.code} - ${code.name}`.toLowerCase() === normalizedValue ||
+            normalizedValue.startsWith(`${code.code.toLowerCase()} - `)
+        )
+
+        return destinationCode
+          ? `${destinationCode.code} - ${destinationCode.name}`
+          : destinationValue
+      })
+      .join(", ")
+  }
 
   const shipmentValues = useMemo(() => {
     if (!linkedShipment) {
@@ -625,7 +653,9 @@ export default function HBLHAWBByID() {
                     <Input
                       id="air-destination"
                       placeholder="Selected shipment Destination"
-                      value={shipmentValues.destination}
+                      value={formatDestinationValue(
+                        shipmentValues.destination
+                      )}
                       readOnly
                       className={inputClass}
                     />
@@ -703,10 +733,10 @@ export default function HBLHAWBByID() {
                     <Input
                       id="discharge-port"
                       placeholder="Selected shipment Discharge Port"
-                      value={
+                      value={formatDestinationValue(
                         shipmentValues.dischargePort ||
                         shipmentValues.destination
-                      }
+                      )}
                       readOnly
                       className={inputClass}
                     />
@@ -743,8 +773,23 @@ export default function HBLHAWBByID() {
                     shipmentValues.actualTimeOfDelivery,
                     "Pick a date"
                   )}
+                  
                 </>
               )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label
+                htmlFor="inland_location"
+                className="text-xs font-medium text-foreground"
+              >
+                Inland Location
+              </Label>
+              <Input
+                id="inland_location"
+                value={data.inland_location ?? ""}
+                readOnly
+                className={inputClass}
+              />
             </div>
           </div>
         </div>

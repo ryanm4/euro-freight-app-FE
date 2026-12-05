@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { DESTINATION_CODE } from "@/modules/destination-codes/types"
 import { SHIPMENT } from "@/modules/shipment/types"
 import {
   IconArrowsSort,
@@ -42,7 +43,8 @@ const getShipmentMode = (row: SHIPMENT): ShipmentMode => {
 
 export const shipmentColumns = (
   actions: ShipmentTableActions,
-  options?: { canModify?: boolean }
+  options?: { canModify?: boolean },
+  destinationCodes: DESTINATION_CODE[] = []
 ): ColumnDef<SHIPMENT>[] => {
   const canModify = options?.canModify ?? true
 
@@ -54,6 +56,27 @@ export const shipmentColumns = (
   const getOriginPort = (row: SHIPMENT) => row.origin_port ?? row.origin
   const getDestinationPort = (row: SHIPMENT) =>
     row.discharge_port ?? row.destination
+  const formatDestinationPort = (value?: string | null) => {
+    if (!value) return "N/A"
+
+    return String(value)
+      .split(", ")
+      .map((destinationValue) => {
+        const normalizedValue = destinationValue.trim().toLowerCase()
+        const destinationCode = destinationCodes.find(
+          (code) =>
+            code.code.toLowerCase() === normalizedValue ||
+            code.name.toLowerCase() === normalizedValue ||
+            `${code.code} - ${code.name}`.toLowerCase() === normalizedValue ||
+            normalizedValue.startsWith(`${code.code.toLowerCase()} - `)
+        )
+
+        return destinationCode
+          ? `${destinationCode.code} - ${destinationCode.name}`
+          : destinationValue
+      })
+      .join(", ")
+  }
   const getEtd = (row: SHIPMENT) => row.etd_colombo ?? row.etd_origin
   const getEta = (row: SHIPMENT) =>
     row.eta_final_delivery_place ??
@@ -143,7 +166,9 @@ export const shipmentColumns = (
     {
       id: "destination_port",
       header: "Port of Destination",
-      cell: ({ row }) => <div>{getDestinationPort(row.original) || "N/A"}</div>,
+      cell: ({ row }) => (
+        <div>{formatDestinationPort(getDestinationPort(row.original))}</div>
+      ),
     },
     {
       accessorKey: "final_place_of_delivery",
@@ -234,7 +259,7 @@ export const shipmentColumns = (
       cell: ({ row }) => {
         const id = String(row.original.id)
         const status = row.original.status?.trim().toLowerCase()
-        const canModifyRow = canModify && (status === "planned" || status === "draft")
+        const canModifyRow = canModify && (status === "planned" || status === "draft" || status === "completed")
 
         return (
           <div className="flex items-center gap-1">

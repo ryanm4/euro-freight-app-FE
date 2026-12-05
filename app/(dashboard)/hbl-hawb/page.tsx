@@ -2,6 +2,7 @@
 
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 import { Button } from "@/components/ui/button"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchHBLHAWBs } from "@/lib/api/bill_of_lading"
 import { HBL_HAWB } from "@/modules/hbl-hawb/types"
 import { IconPlus } from "@tabler/icons-react"
@@ -24,13 +25,18 @@ export default function HBLHAWBPage() {
     queryFn: () => fetchHBLHAWBs(""),
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   const actions = {
     onEdit: (id: string) => router.push(`/hbl-hawb/${id}/edit`),
     onDelete: (id: string) => {},
     onView: (id: string) => router.push(`/hbl-hawb/${id}`),
   }
 
-  const columns = hblHawbColumns(actions)
+  const columns = hblHawbColumns(actions, undefined, destinationCodes)
 
   return (
     <div className="mt-3 flex flex-1 flex-col gap-4 p-[24px] pt-0">

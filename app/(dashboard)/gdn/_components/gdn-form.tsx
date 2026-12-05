@@ -63,7 +63,8 @@ import { createGoodsDispatchNote } from "@/lib/api/goods_dispatch_notes"
 import { fetchPackingListsByType } from "@/lib/api/packing_lists"
 import { fetchWharfStaff } from "@/lib/api/wharf_staff"
 import { getUserType } from "@/hooks/common-hooks"
-import { UserRole } from "@/lib/enums/user-role"
+import { hasClientType } from "@/modules/clients/utils"
+import { CLIENT_LIST } from "@/modules/clients/types"
 import { cn, isValidContainerNo } from "@/lib/utils"
 import { IconCalendarFilled, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
@@ -184,15 +185,21 @@ export default function GoodsDispatchNoteForm() {
   )
 
   const manufacturerOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Supplier) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Supplier")
+    ) || []
   }, [data])
 
   const clientOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Client) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Client")
+    ) || []
   }, [data])
 
   const forwarderOptions = useMemo(() => {
-    return data?.data?.filter((c: any) => c.type === UserRole.Forwarder) || []
+    return data?.data?.filter((c: CLIENT_LIST) =>
+      hasClientType(c, "Forwarder")
+    ) || []
   }, [data])
 
   const addMeasurement = () => {
@@ -318,6 +325,7 @@ export default function GoodsDispatchNoteForm() {
   }
 
   const rows: PackingListRow[] = useMemo(() => {
+    console.log("packingLists?.data", packingLists?.data)
     return (
       packingLists?.data?.map((pl: any) => ({
         id: pl.packing_list_id,
@@ -1159,7 +1167,7 @@ export default function GoodsDispatchNoteForm() {
                           {row.totalQuantity}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
-                          {row.total_gross_weight_kg}
+                          {row.total_weight}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.totalVolume}

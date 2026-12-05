@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { fetchGoodsDispatchNoteById } from "@/lib/api/goods_dispatch_notes"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { useQuery } from "@tanstack/react-query"
 import { format } from "date-fns"
 import Link from "next/link"
@@ -155,11 +156,29 @@ export default function GdnByID() {
     queryFn: () => fetchGoodsDispatchNoteById(id),
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   if (isLoading) return <div>Loading…</div>
   if (isError || !res?.data) return <>Not found</>
 
   const data = res.data
   const gdn = createGDNObject(data)
+  const normalizedShipTo = gdn.ship_to?.trim().toLowerCase()
+  const destination = normalizedShipTo
+    ? destinationCodes.find(
+        (code) =>
+          code.code.toLowerCase() === normalizedShipTo ||
+          code.name.toLowerCase() === normalizedShipTo ||
+          `${code.code} - ${code.name}`.toLowerCase() === normalizedShipTo ||
+          normalizedShipTo.startsWith(`${code.code.toLowerCase()} - `)
+      )
+    : undefined
+  const destinationDisplay = destination
+    ? `${destination.code} - ${destination.name}`
+    : (gdn.ship_to ?? "")
 
   const onEditClick = () => {
     router.push(`/gdn/${id}/edit`)
@@ -266,7 +285,7 @@ export default function GdnByID() {
                   </Label>
                   <Input
                     id="destination"
-                    value={gdn.ship_to ?? ""}
+                    value={destinationDisplay}
                     disabled
                     className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
                   />

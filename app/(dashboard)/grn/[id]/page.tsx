@@ -278,7 +278,7 @@ export default function GrnByID() {
             <div className="grid grid-cols-4 gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label className="text-xs font-medium text-foreground">
-                  Recipient
+                  Accepted by
                 </Label>
                 <Input
                   value={grn.recipient}
@@ -476,6 +476,9 @@ export default function GrnByID() {
                 <TableHeader>
                   <TableRow className="border-neutral-700 hover:bg-transparent">
                     <TableHead className="text-xs font-medium text-zinc-400">
+                      Packages
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
                       Length (cm)
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
@@ -483,9 +486,6 @@ export default function GrnByID() {
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Height (cm)
-                    </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
-                      Packages
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       UOM
@@ -496,9 +496,9 @@ export default function GrnByID() {
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Volume
                     </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
+                    {/* <TableHead className="text-xs font-medium text-zinc-400">
                       Total
-                    </TableHead>
+                    </TableHead> */}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -507,6 +507,9 @@ export default function GrnByID() {
                       key={m.id}
                       className="border-neutral-800 hover:bg-neutral-800/40"
                     >
+                      <TableCell className="text-sm text-zinc-100">
+                        {m.packages ?? "N/A"}
+                      </TableCell>
                       <TableCell className="text-sm text-zinc-300">
                         {m.length_cm ?? "N/A"}
                       </TableCell>
@@ -515,9 +518,6 @@ export default function GrnByID() {
                       </TableCell>
                       <TableCell className="text-sm text-zinc-300">
                         {m.height_cm ?? "N/A"}
-                      </TableCell>
-                      <TableCell className="text-sm text-zinc-100">
-                        {m.packages ?? "N/A"}
                       </TableCell>
                       <TableCell className="text-sm text-zinc-300">
                         {m.uom ?? "N/A"}
@@ -528,9 +528,9 @@ export default function GrnByID() {
                       <TableCell className="text-sm text-zinc-300">
                         {m.volume ?? "N/A"}
                       </TableCell>
-                      <TableCell className="text-sm text-zinc-300">
+                      {/* <TableCell className="text-sm text-zinc-300">
                         {m.total ?? "N/A"}
-                      </TableCell>
+                      </TableCell> */}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -560,6 +560,9 @@ export default function GrnByID() {
                 <TableHeader>
                   <TableRow className="border-neutral-700 hover:bg-transparent">
                     <TableHead className="text-xs font-medium text-zinc-400">
+                      Packages
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
                       Length
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
@@ -569,13 +572,10 @@ export default function GrnByID() {
                       Height
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
-                      Packages
+                      UOM
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Weight (kg)
-                    </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
-                      UOM
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       CBM (m³)
@@ -593,6 +593,9 @@ export default function GrnByID() {
                         className="border-neutral-800 hover:bg-neutral-800/40"
                       >
                         <TableCell className="text-sm text-zinc-300">
+                          {row.packages ?? row.total}
+                        </TableCell>
+                        <TableCell className="text-sm text-zinc-300">
                           {row.length_cm}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
@@ -602,13 +605,10 @@ export default function GrnByID() {
                           {row.height_cm}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
-                          {row.packages ?? row.total}
+                          {row.uom}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.weight ?? "0.0000"}
-                        </TableCell>
-                        <TableCell className="text-sm text-zinc-300">
-                          {row.uom}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.cbm}

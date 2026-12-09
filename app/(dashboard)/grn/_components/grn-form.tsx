@@ -123,21 +123,25 @@ export default function GoodsReceiveNoteForm() {
   })
 
   const clientOptions = useMemo(() => {
-    return data?.data?.filter((client: CLIENT_LIST) =>
-      hasClientType(client, "Client")
-    ) || []
+    return (
+      data?.data?.filter((client: CLIENT_LIST) =>
+        hasClientType(client, "Client")
+      ) || []
+    )
   }, [data])
 
   const forwarderOptions = useMemo(() => {
-    return data?.data?.filter((client: CLIENT_LIST) =>
-      hasClientType(client, "Forwarder")
-    ) || []
+    return (
+      data?.data?.filter((client: CLIENT_LIST) =>
+        hasClientType(client, "Forwarder")
+      ) || []
+    )
   }, [data])
 
   const manufacturerOptions = useMemo(() => {
-    return data?.data?.filter((c: CLIENT_LIST) =>
-      hasClientType(c, "Supplier")
-    ) || []
+    return (
+      data?.data?.filter((c: CLIENT_LIST) => hasClientType(c, "Supplier")) || []
+    )
   }, [data])
 
   const rows: GOODS_DELIVER_NOTE[] = useMemo(() => {
@@ -587,7 +591,7 @@ export default function GoodsReceiveNoteForm() {
             <div className="grid grid-cols-4 gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label className="text-xs font-medium text-foreground">
-                  Recipient
+                  Accepted by
                 </Label>
                 <Select value={recipient} onValueChange={setRecipient}>
                   <SelectTrigger className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500">
@@ -920,17 +924,17 @@ export default function GoodsReceiveNoteForm() {
                             Height (cm)
                           </TableHead>
                           <TableHead className="text-xs font-medium text-zinc-400">
+                            UOM
+                          </TableHead>
+                          <TableHead className="text-xs font-medium text-zinc-400">
                             CBM
                           </TableHead>
                           <TableHead className="text-xs font-medium text-zinc-400">
                             Volume
                           </TableHead>
-                          <TableHead className="text-xs font-medium text-zinc-400">
-                            UOM
-                          </TableHead>
-                          <TableHead className="text-xs font-medium text-zinc-400">
+                          {/* <TableHead className="text-xs font-medium text-zinc-400">
                             Total
-                          </TableHead>
+                          </TableHead> */}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -952,17 +956,18 @@ export default function GoodsReceiveNoteForm() {
                               {m.height_cm ?? "N/A"}
                             </TableCell>
                             <TableCell className="text-sm text-zinc-300">
+                              {m.uom ?? "N/A"}
+                            </TableCell>
+                            <TableCell className="text-sm text-zinc-300">
                               {m.cbm ?? "N/A"}
                             </TableCell>
                             <TableCell className="text-sm text-zinc-300">
                               {m.volume ?? "N/A"}
                             </TableCell>
-                            <TableCell className="text-sm text-zinc-300">
-                              {m.uom ?? "N/A"}
-                            </TableCell>
-                            <TableCell className="text-sm text-zinc-300">
+
+                            {/* <TableCell className="text-sm text-zinc-300">
                               {m.total ?? "N/A"}
-                            </TableCell>
+                            </TableCell> */}
                           </TableRow>
                         ))}
                       </TableBody>
@@ -992,6 +997,24 @@ export default function GoodsReceiveNoteForm() {
           <div className="space-y-4">
             {/* Entry row */}
             <div className="flex items-end gap-2 rounded-md border border-neutral-800 bg-neutral-950/40 p-3">
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Label
+                  htmlFor="actual-draft-total"
+                  className="text-xs font-medium text-foreground"
+                >
+                  Packages
+                </Label>
+                <Input
+                  id="actual-draft-total"
+                  placeholder="Total Packages"
+                  value={actualDraft.total}
+                  onChange={(e) =>
+                    updateActualDraftField("total", e.target.value)
+                  }
+                  onKeyDown={handleActualDraftKeyDown}
+                  className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
+                />
+              </div>
               <div className="flex flex-1 flex-col gap-1.5">
                 <Label
                   htmlFor="actual-draft-length"
@@ -1044,25 +1067,6 @@ export default function GoodsReceiveNoteForm() {
                   value={actualDraft.height}
                   onChange={(e) =>
                     updateActualDraftField("height", e.target.value)
-                  }
-                  onKeyDown={handleActualDraftKeyDown}
-                  className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
-                />
-              </div>
-
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Label
-                  htmlFor="actual-draft-total"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Packages
-                </Label>
-                <Input
-                  id="actual-draft-total"
-                  placeholder="Total Packages"
-                  value={actualDraft.total}
-                  onChange={(e) =>
-                    updateActualDraftField("total", e.target.value)
                   }
                   onKeyDown={handleActualDraftKeyDown}
                   className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
@@ -1166,6 +1170,9 @@ export default function GoodsReceiveNoteForm() {
                       Height ({actualMeasurements[0]?.uom})
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
+                      UOM
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
                       CBM (m³)
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
@@ -1173,9 +1180,6 @@ export default function GoodsReceiveNoteForm() {
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Weight (kg)
-                    </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
-                      UOM
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Actions
@@ -1202,6 +1206,9 @@ export default function GoodsReceiveNoteForm() {
                           {row.height}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
+                          {row.uom}
+                        </TableCell>
+                        <TableCell className="text-sm text-zinc-300">
                           {row.cbm}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
@@ -1210,9 +1217,7 @@ export default function GoodsReceiveNoteForm() {
                         <TableCell className="text-sm text-zinc-300">
                           {row.weight}
                         </TableCell>
-                        <TableCell className="text-sm text-zinc-300">
-                          {row.uom}
-                        </TableCell>
+
                         <TableCell>
                           <button
                             type="button"

@@ -183,21 +183,22 @@ export default function GRNEdit() {
   })
 
   const clientOptions = useMemo(() => {
-    return data?.data?.filter((c: CLIENT_LIST) =>
-      hasClientType(c, "Client")
-    ) || []
+    return (
+      data?.data?.filter((c: CLIENT_LIST) => hasClientType(c, "Client")) || []
+    )
   }, [data])
 
   const forwarderOptions = useMemo(() => {
-    return data?.data?.filter((c: CLIENT_LIST) =>
-      hasClientType(c, "Forwarder")
-    ) || []
+    return (
+      data?.data?.filter((c: CLIENT_LIST) => hasClientType(c, "Forwarder")) ||
+      []
+    )
   }, [data])
 
   const manufacturerOptions = useMemo(() => {
-    return data?.data?.filter((c: CLIENT_LIST) =>
-      hasClientType(c, "Supplier")
-    ) || []
+    return (
+      data?.data?.filter((c: CLIENT_LIST) => hasClientType(c, "Supplier")) || []
+    )
   }, [data])
 
   const recipientOptions = useMemo(
@@ -753,7 +754,7 @@ export default function GRNEdit() {
               <div className="grid grid-cols-4 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <Label className="text-xs font-medium text-foreground">
-                    Recipient
+                    Accepted by
                   </Label>
                   <Select value={recipient} onValueChange={setRecipient}>
                     <SelectTrigger className="h-9 w-full rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500">
@@ -1072,6 +1073,9 @@ export default function GRNEdit() {
                   <TableHeader>
                     <TableRow className="border-neutral-700 hover:bg-transparent">
                       <TableHead className="text-xs font-medium text-zinc-400">
+                        Packages
+                      </TableHead>
+                      <TableHead className="text-xs font-medium text-zinc-400">
                         Length (cm)
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
@@ -1079,9 +1083,6 @@ export default function GRNEdit() {
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
                         Height (cm)
-                      </TableHead>
-                      <TableHead className="text-xs font-medium text-zinc-400">
-                        Packages
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
                         CBM
@@ -1092,9 +1093,9 @@ export default function GRNEdit() {
                       <TableHead className="text-xs font-medium text-zinc-400">
                         UOM
                       </TableHead>
-                      <TableHead className="text-xs font-medium text-zinc-400">
+                      {/* <TableHead className="text-xs font-medium text-zinc-400">
                         Total
-                      </TableHead>
+                      </TableHead> */}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1103,6 +1104,9 @@ export default function GRNEdit() {
                         key={m.id}
                         className="border-neutral-800 hover:bg-neutral-800/40"
                       >
+                        <TableCell className="text-sm text-zinc-100">
+                          {m.packages ?? "N/A"}
+                        </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {m.length_cm ?? "N/A"}
                         </TableCell>
@@ -1111,9 +1115,6 @@ export default function GRNEdit() {
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {m.height_cm ?? "N/A"}
-                        </TableCell>
-                        <TableCell className="text-sm text-zinc-100">
-                          {m.packages ?? "N/A"}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {m.cbm ?? "N/A"}
@@ -1124,9 +1125,9 @@ export default function GRNEdit() {
                         <TableCell className="text-sm text-zinc-300">
                           {m.uom ?? "N/A"}
                         </TableCell>
-                        <TableCell className="text-sm text-zinc-300">
+                        {/* <TableCell className="text-sm text-zinc-300">
                           {m.total ?? "N/A"}
-                        </TableCell>
+                        </TableCell> */}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -1154,6 +1155,25 @@ export default function GRNEdit() {
             <div className="space-y-4">
               {/* Entry row */}
               <div className="flex items-end gap-2 rounded-md border border-neutral-800 bg-neutral-950/40 p-3">
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Label
+                    htmlFor="actual-draft-total"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Packages
+                  </Label>
+                  <Input
+                    id="actual-draft-total"
+                    placeholder="Total Packages"
+                    value={actualDraft.total}
+                    onChange={(e) =>
+                      updateActualDraftField("total", e.target.value)
+                    }
+                    onKeyDown={handleActualDraftKeyDown}
+                    className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
+                  />
+                </div>
+
                 <div className="flex flex-1 flex-col gap-1.5">
                   <Label
                     htmlFor="actual-draft-length"
@@ -1206,25 +1226,6 @@ export default function GRNEdit() {
                     value={actualDraft.height}
                     onChange={(e) =>
                       updateActualDraftField("height", e.target.value)
-                    }
-                    onKeyDown={handleActualDraftKeyDown}
-                    className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
-                  />
-                </div>
-
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Label
-                    htmlFor="actual-draft-total"
-                    className="text-xs font-medium text-foreground"
-                  >
-                    Packages
-                  </Label>
-                  <Input
-                    id="actual-draft-total"
-                    placeholder="Total Packages"
-                    value={actualDraft.total}
-                    onChange={(e) =>
-                      updateActualDraftField("total", e.target.value)
                     }
                     onKeyDown={handleActualDraftKeyDown}
                     className="h-9 rounded-md border-zinc-700 bg-[#0A0A0A] text-sm text-zinc-100 placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-1 focus-visible:ring-zinc-500"
@@ -1316,6 +1317,9 @@ export default function GRNEdit() {
                   <TableHeader>
                     <TableRow className="border-neutral-700 hover:bg-transparent">
                       <TableHead className="text-xs font-medium text-zinc-400">
+                        Packages
+                      </TableHead>
+                      <TableHead className="text-xs font-medium text-zinc-400">
                         Length
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
@@ -1323,9 +1327,6 @@ export default function GRNEdit() {
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
                         Height
-                      </TableHead>
-                      <TableHead className="text-xs font-medium text-zinc-400">
-                        Packages
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
                         UOM
@@ -1352,6 +1353,9 @@ export default function GRNEdit() {
                           className="border-neutral-800 hover:bg-neutral-800/40"
                         >
                           <TableCell className="text-sm text-zinc-300">
+                            {row.total}
+                          </TableCell>
+                          <TableCell className="text-sm text-zinc-300">
                             {row.length}
                           </TableCell>
                           <TableCell className="text-sm text-zinc-300">
@@ -1360,10 +1364,6 @@ export default function GRNEdit() {
                           <TableCell className="text-sm text-zinc-300">
                             {row.height}
                           </TableCell>
-                          <TableCell className="text-sm text-zinc-300">
-                            {row.total}
-                          </TableCell>
-
                           <TableCell className="text-sm text-zinc-300">
                             {row.uom}
                           </TableCell>
@@ -1376,6 +1376,7 @@ export default function GRNEdit() {
                           <TableCell className="text-sm text-zinc-300">
                             {row.weight}
                           </TableCell>
+
                           <TableCell>
                             <button
                               type="button"

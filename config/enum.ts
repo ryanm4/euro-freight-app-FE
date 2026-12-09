@@ -12,6 +12,8 @@ export const CLIENT_TYPE_OPTIONS = [
   { id: 3, name: "Notify Party" },
   { id: 4, name: "Consignee" },
   { id: 5, name: "Forwarder" },
+  { id: 6, name: "Carrier " },
+  { id: 7, name: "Agent" },
 ] as const
 
 export const port_codes = [

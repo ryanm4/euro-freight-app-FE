@@ -484,6 +484,15 @@ export default function GRNEdit() {
     if (hasHydrated || !grnData) return
     const grn = grnData
 
+    setActualCartons(
+      Number(
+        grn.actual_carton_count ??
+          grn.actual_cartons ??
+          grn.actual_cartoons ??
+          0
+      )
+    )
+
     // client_id / manufacture_id / forwarder_id come back as NAME strings
     // from this endpoint (mislabeled by the backend), not numeric IDs —
     // so they always need to be resolved by name, never used directly.
@@ -512,14 +521,6 @@ export default function GRNEdit() {
     setRemarks(grn.comments ?? "")
     setSelectedRows(
       (grn.gdns ?? grn.packing_lists)?.map((item: any) => item.id) ?? []
-    )
-    setActualCartons(
-      Number(
-        grn.actual_carton_count ??
-          grn.actual_cartons ??
-          grn.actual_cartoons ??
-          0
-      )
     )
 
     // Hydrate actual measurements from grn.measurements (added)
@@ -597,6 +598,7 @@ export default function GRNEdit() {
           uom: m.uom.toUpperCase(),
           cbm: Number(m.cbm),
           volume: Number(m.volume),
+          weight: Number(m.weight),
         })),
       })
       toast.success("Goods receive note updated successfully.")
@@ -856,13 +858,13 @@ export default function GRNEdit() {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label
-                    htmlFor="total-carton-count"
+                    htmlFor="actual-carton-count"
                     className="text-xs font-medium text-foreground"
                   >
                     Actual Carton Count
                   </Label>
                   <Input
-                    id="total-carton-count"
+                    id="actual-carton-count"
                     placeholder="Enter Actual Carton Count"
                     value={actual_cartons}
                     onChange={(e) =>
@@ -1085,14 +1087,15 @@ export default function GRNEdit() {
                         Height (cm)
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
+                        UOM
+                      </TableHead>
+                      <TableHead className="text-xs font-medium text-zinc-400">
                         CBM
                       </TableHead>
                       <TableHead className="text-xs font-medium text-zinc-400">
                         Volume
                       </TableHead>
-                      <TableHead className="text-xs font-medium text-zinc-400">
-                        UOM
-                      </TableHead>
+
                       {/* <TableHead className="text-xs font-medium text-zinc-400">
                         Total
                       </TableHead> */}
@@ -1117,13 +1120,13 @@ export default function GRNEdit() {
                           {m.height_cm ?? "N/A"}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
+                          {m.uom ?? "N/A"}
+                        </TableCell>
+                        <TableCell className="text-sm text-zinc-300">
                           {m.cbm ?? "N/A"}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {m.volume ?? "N/A"}
-                        </TableCell>
-                        <TableCell className="text-sm text-zinc-300">
-                          {m.uom ?? "N/A"}
                         </TableCell>
                         {/* <TableCell className="text-sm text-zinc-300">
                           {m.total ?? "N/A"}

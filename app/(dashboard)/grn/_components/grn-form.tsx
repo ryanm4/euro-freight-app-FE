@@ -424,6 +424,7 @@ export default function GoodsReceiveNoteForm() {
           uom: m.uom.toUpperCase(),
           cbm: Number(m.cbm),
           volume: Number(m.volume),
+          weight: Number(m.weight),
         })),
       })
       toast.success("Goods receive note created successfully.")

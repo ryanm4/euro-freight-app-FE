@@ -575,13 +575,13 @@ export default function GrnByID() {
                       UOM
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
-                      Weight (kg)
-                    </TableHead>
-                    <TableHead className="text-xs font-medium text-zinc-400">
                       CBM (m³)
                     </TableHead>
                     <TableHead className="text-xs font-medium text-zinc-400">
                       Volume (m³)
+                    </TableHead>
+                    <TableHead className="text-xs font-medium text-zinc-400">
+                      Weight (kg)
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -608,13 +608,13 @@ export default function GrnByID() {
                           {row.uom}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
-                          {row.weight ?? "0.0000"}
-                        </TableCell>
-                        <TableCell className="text-sm text-zinc-300">
                           {row.cbm}
                         </TableCell>
                         <TableCell className="text-sm text-zinc-300">
                           {row.volume}
+                        </TableCell>
+                        <TableCell className="text-sm text-zinc-300">
+                          {row.weight ?? "0.0000"}
                         </TableCell>
                       </TableRow>
                     ))

@@ -33,6 +33,7 @@ export async function createGoodsReceiveNote(data: any) {
       uom: m.uom,
       cbm: m.cbm,
       volume: m.volume,
+      weight: m.weight,
     })),
   }
 
@@ -78,6 +79,7 @@ export async function updateGoodsReceiveNote(id: string, data: any) {
       uom: m.uom,
       cbm: m.cbm,
       volume: m.volume,
+      weight: m.weight,
     })),
   }
 

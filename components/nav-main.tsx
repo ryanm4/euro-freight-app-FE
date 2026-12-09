@@ -62,7 +62,13 @@ export function NavMain({
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <SidebarMenuSub>
+                  <SidebarMenuSub
+                    className={
+                      item.url === "/settings"
+                        ? "max-h-[calc(100svh-32rem)] overflow-y-auto"
+                        : undefined
+                    }
+                  >
                     {item.items?.map((subItem) => {
                       const isSubActive = pathname === subItem.url || pathname.startsWith(subItem.url + "/")
                       return (

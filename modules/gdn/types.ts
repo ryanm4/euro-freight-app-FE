@@ -1,5 +1,6 @@
 export interface PACKING_LIST_REF {
   id: number
+  ship_to?: string | null
   shipping_mode?: string | null
   packing_list_no?: string | null
 }

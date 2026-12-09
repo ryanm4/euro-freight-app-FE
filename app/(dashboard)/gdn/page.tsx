@@ -3,6 +3,7 @@
 import { DeleteConfirmationDialog } from "@/components/custom/DeleteConfirmationDialog"
 import PageTitleWithBreadcrumb from "@/components/shared/page-title-with-breadcrumb"
 import { Button } from "@/components/ui/button"
+import { fetchDestinationCodes } from "@/lib/api/destination-codes"
 import { fetchGDNs } from "@/lib/api/goods_dispatch_notes"
 import { GOODS_DELIVER_NOTE } from "@/modules/gdn/types"
 import { IconPlus } from "@tabler/icons-react"
@@ -34,6 +35,11 @@ export default function GDNPage() {
     queryFn: () => fetchGDNs(undefined,gdnType),
   })
 
+  const { data: destinationCodes = [] } = useQuery({
+    queryKey: ["destination-codes"],
+    queryFn: fetchDestinationCodes,
+  })
+
   const actions = {
     onEdit: (id: string) => router.push(`/gdn/${id}/edit`),
     onDelete: (id: string) => {
@@ -48,7 +54,7 @@ export default function GDNPage() {
     onView: (id: string) => router.push(`/gdn/${id}`),
   }
 
-  const columns = goodsDeliverNoteColumns(actions)
+  const columns = goodsDeliverNoteColumns(actions, { destinationCodes })
 
   const handleDeleteConfirm = async () => {
     if (!selectedGDN) return

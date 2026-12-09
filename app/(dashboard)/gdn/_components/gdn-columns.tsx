@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { DESTINATION_CODE } from "@/modules/destination-codes/types"
 import { GOODS_DELIVER_NOTE } from "@/modules/gdn/types"
 import {
   IconArrowsSort,
@@ -27,7 +28,7 @@ interface GoodsDeliverNoteTableActions {
 
 export const goodsDeliverNoteColumns = (
   actions: GoodsDeliverNoteTableActions,
-  options?: { canModify?: boolean }
+  options?: { canModify?: boolean; destinationCodes?: DESTINATION_CODE[] }
 ): ColumnDef<GOODS_DELIVER_NOTE>[] => {
   const canModify = options?.canModify ?? true
 
@@ -96,7 +97,7 @@ export const goodsDeliverNoteColumns = (
 
         if (Array.isArray(rawGrns) && rawGrns.length > 0) {
           grnList = rawGrns.map((g: any) => {
-            const rawId = typeof g === "object" ? g.id ?? g.grn_no : g
+            const rawId = typeof g === "object" ? (g.id ?? g.grn_no) : g
             const cleanId = String(rawId)
               .replace(/^GRN\s*-\s*/i, "")
               .replace(/^GRN-?/i, "")
@@ -128,7 +129,9 @@ export const goodsDeliverNoteColumns = (
                 >
                   {g.label}
                 </Link>
-                {idx < grnList.length - 1 && <span className="text-zinc-400">, </span>}
+                {idx < grnList.length - 1 && (
+                  <span className="text-zinc-400">, </span>
+                )}
               </span>
             ))}
           </div>
@@ -141,13 +144,41 @@ export const goodsDeliverNoteColumns = (
       cell: ({ row }) => <div>{row.original.forwarder_name ?? "N/A"}</div>,
     },
     {
+      accessorKey: "vehicle_no",
+      header: "Vehicle No",
+      cell: ({ row }) => <div>{row.original.vehicle_no ?? "N/A"}</div>,
+    },
+    {
       accessorKey: "transport_mode",
       header: "Cargo Transport Mode",
       cell: ({ row }) => <div>{row.original.transport_mode ?? "N/A"}</div>,
     },
     {
+      id: "destination",
+      header: "Destination",
+      cell: ({ row }) => {
+        const shipTo = row.original.packing_lists?.[0]?.ship_to
+        if (!shipTo) return <div>N/A</div>
+
+        const normalizedShipTo = shipTo.trim().toLowerCase()
+        const destination = options?.destinationCodes?.find(
+          (code) =>
+            code.code.toLowerCase() === normalizedShipTo ||
+            code.name.toLowerCase() === normalizedShipTo ||
+            `${code.code} - ${code.name}`.toLowerCase() === normalizedShipTo ||
+            normalizedShipTo.startsWith(`${code.code.toLowerCase()} - `)
+        )
+
+        return (
+          <div>
+            {destination ? `${destination.code} - ${destination.name}` : shipTo}
+          </div>
+        )
+      },
+    },
+    {
       id: "total_quantity",
-      header: "Total Quantity",
+      header: "Total CTNS",
       cell: ({ row }) => {
         const value =
           row.original.actual_cartoons ?? row.original.cartoons ?? "N/A"
@@ -198,11 +229,6 @@ export const goodsDeliverNoteColumns = (
       cell: ({ row }) => <div>{row.original.dispatch_location ?? "N/A"}</div>,
     },
     {
-      accessorKey: "vehicle_no",
-      header: "Vehicle No",
-      cell: ({ row }) => <div>{row.original.vehicle_no ?? "N/A"}</div>,
-    },
-    {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => (
@@ -221,8 +247,7 @@ export const goodsDeliverNoteColumns = (
         const id = String(row.original.id)
         const status = row.original.status?.trim().toUpperCase()
         const canModifyRow =
-          canModify &&
-          ["DRAFT", "COMPLETED", "SAVED"].includes(status ?? "")
+          canModify && ["DRAFT", "COMPLETED", "SAVED"].includes(status ?? "")
 
         return (
           <div className="flex items-center gap-1">

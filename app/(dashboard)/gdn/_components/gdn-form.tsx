@@ -444,15 +444,15 @@ export default function GoodsDispatchNoteForm() {
       )
       return
     }
-    if (
-      transportMode === "FCL container" &&
-      !isValidSealNumber(primarySealNo)
-    ) {
-      toast.error(
-        "Primary Seal No must be 4 letters followed by 7 numbers, with no spaces or special characters."
-      )
-      return
-    }
+    // if (
+    //   transportMode === "FCL container" &&
+    //   !isValidSealNumber(primarySealNo)
+    // ) {
+    //   toast.error(
+    //     "Primary Seal No must be 4 letters followed by 7 numbers, with no spaces or special characters."
+    //   )
+    //   return
+    // }
     if (!driver) {
       toast.error("Please select a Driver.")
       return

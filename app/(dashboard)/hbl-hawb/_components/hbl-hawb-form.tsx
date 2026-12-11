@@ -961,7 +961,7 @@ export default function HBLHABWForm() {
                           )}
                         {airDestinationOptions.map((port) => (
                           <SelectItem key={port.id} value={port.code}>
-                            {port.code} - {port.name}
+                             {port.name}
                           </SelectItem>
                         ))}
                       </SelectContent>

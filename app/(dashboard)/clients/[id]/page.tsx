@@ -33,6 +33,12 @@ export default function ClientDetailsPage() {
         ? [{ id: client.type, name: getLegacyClientTypeName(client.type) }]
         : []
     : []
+  const primaryClientTypes = clientTypes.filter(
+    ({ name }) => name === "Client" || name === "Supplier"
+  )
+  const otherClientTypes = clientTypes.filter(
+    ({ name }) => name !== "Client" && name !== "Supplier"
+  )
 
   return (
     <div className="mx-6 mb-6 space-y-5">
@@ -118,21 +124,46 @@ export default function ClientDetailsPage() {
 
             <div className="flex flex-col gap-1.5">
               <Label>Client Types</Label>
-              <div className="flex min-h-9 flex-wrap items-center gap-2 rounded-md border border-zinc-700 bg-[#0A0A0A] px-3 py-1.5">
-                {clientTypes.length > 0 ? (
-                  clientTypes.map((clientType) => (
-                    <Badge
-                      key={clientType.id}
-                      variant="secondary"
-                      className={getClientTypeBadgeClassName(clientType.name)}
-                    >
-                      {clientType.name}
-                    </Badge>
-                  ))
-                ) : (
+              {clientTypes.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  {primaryClientTypes.length > 0 && (
+                    <div className="flex w-fit items-center gap-2 rounded-md border border-zinc-700 bg-[#0A0A0A] p-2">
+                      {primaryClientTypes.map((clientType) => (
+                        <Badge
+                          key={clientType.id}
+                          variant="secondary"
+                          className={getClientTypeBadgeClassName(
+                            clientType.name
+                          )}
+                        >
+                          {clientType.name}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-2">
+                    {otherClientTypes.map((clientType) => (
+                      <div
+                        key={clientType.id}
+                        className="flex w-[200px] items-center rounded-md border border-zinc-700 bg-[#0A0A0A] px-3 py-2"
+                      >
+                        <Badge
+                          variant="secondary"
+                          className={getClientTypeBadgeClassName(
+                            clientType.name
+                          )}
+                        >
+                          {clientType.name}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex min-h-9 items-center rounded-md border border-zinc-700 bg-[#0A0A0A] px-3 py-1.5">
                   <span className="text-sm text-muted-foreground">—</span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">

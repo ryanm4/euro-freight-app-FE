@@ -4,14 +4,24 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { fetchClients } from "@/lib/api/clients"
+import {
   createFlight,
   FlightPayload,
   updateFlight,
 } from "@/lib/api/flights"
+import { CLIENT_LIST } from "@/modules/clients/types"
+import { hasClientType } from "@/modules/clients/utils"
 import { FLIGHT_LIST } from "@/modules/flights/types"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
 const fieldClass =
@@ -24,6 +34,22 @@ export default function FlightForm({ flight }: { flight?: FLIGHT_LIST }) {
   const [airline, setAirline] = useState(flight?.airline ?? "")
   const [localAgent, setLocalAgent] = useState(flight?.local_agent ?? "")
   const [isSaving, setIsSaving] = useState(false)
+
+  const {
+    data: clientsResponse,
+    isLoading: isLoadingClients,
+    isError: isClientsError,
+  } = useQuery({
+    queryKey: ["clients"],
+    queryFn: fetchClients,
+  })
+
+  const agents = useMemo(() => {
+    const clients: CLIENT_LIST[] = Array.isArray(clientsResponse)
+      ? clientsResponse
+      : (clientsResponse?.data ?? [])
+    return clients.filter((client) => hasClientType(client, "Agent"))
+  }, [clientsResponse])
 
   return (
     <form
@@ -123,14 +149,38 @@ export default function FlightForm({ flight }: { flight?: FLIGHT_LIST }) {
           </div>
           <div className="flex flex-col gap-1.5 md:col-span-2">
             <Label htmlFor="flight-local-agent">Local Agent *</Label>
-            <Input
-              id="flight-local-agent"
+            <Select
               value={localAgent}
-              onChange={(event) => setLocalAgent(event.target.value)}
-              placeholder="Example local agent"
-              required
-              className={fieldClass}
-            />
+              onValueChange={setLocalAgent}
+              disabled={isLoadingClients || isClientsError}
+            >
+              <SelectTrigger id="flight-local-agent" className={fieldClass}>
+                <SelectValue
+                  placeholder={
+                    isLoadingClients
+                      ? "Loading local agents..."
+                      : "Select local agent"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent className="border-zinc-700 bg-neutral-900 text-zinc-100">
+                {flight &&
+                  localAgent &&
+                  !agents.some((agent) => agent.name === localAgent) && (
+                    <SelectItem value={localAgent}>{localAgent}</SelectItem>
+                  )}
+                {agents.map((agent) => (
+                  <SelectItem key={agent.id} value={agent.name}>
+                    {agent.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {isClientsError && (
+              <p role="alert" className="text-xs text-destructive">
+                Failed to load local agents.
+              </p>
+            )}
           </div>
         </div>
       </section>

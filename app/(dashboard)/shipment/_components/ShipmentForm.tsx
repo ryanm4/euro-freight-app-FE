@@ -73,6 +73,28 @@ function formatDestinationList(
     .join(", ")
 }
 
+function formatDestinationNames(
+  value: string,
+  destinationCodes: { code: string; name: string }[]
+) {
+  return value
+    .split(", ")
+    .map((destinationValue) => {
+      const normalizedValue = destinationValue.trim().toLowerCase()
+      const match = destinationCodes.find(
+        (destinationCode) =>
+          destinationCode.code.toLowerCase() === normalizedValue ||
+          destinationCode.name.toLowerCase() === normalizedValue ||
+          `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+            normalizedValue ||
+          normalizedValue.startsWith(`${destinationCode.code.toLowerCase()} - `)
+      )
+
+      return match?.name ?? destinationValue
+    })
+    .join(", ")
+}
+
 export default function ShipmentForm() {
   const router = useRouter()
   const userType = getUserType()
@@ -131,6 +153,18 @@ export default function ShipmentForm() {
       )
   )
   const destinationSelectValue = selectedDestinationCode?.code ?? destination
+  const normalizedOrigin = origin.trim().toLowerCase()
+  const selectedOriginCode = availableDestinationCodes.find(
+    (destinationCode) =>
+      destinationCode.code.toLowerCase() === normalizedOrigin ||
+      destinationCode.name.toLowerCase() === normalizedOrigin ||
+      `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+        normalizedOrigin ||
+      normalizedOrigin.startsWith(
+        `${destinationCode.code.toLowerCase()} - `
+      )
+  )
+  const originSelectValue = selectedOriginCode?.code ?? origin
   const normalizedFinalPlaceOfDelivery =
     finalPlaceOfDelivery.trim().toLowerCase()
   const selectedFinalPlaceCode = availableDestinationCodes.find(
@@ -145,6 +179,32 @@ export default function ShipmentForm() {
   )
   const finalPlaceOfDeliverySelectValue =
     selectedFinalPlaceCode?.code ?? finalPlaceOfDelivery
+  const normalizedOriginPort = originPort.trim().toLowerCase()
+  const selectedOriginPortCode = availableDestinationCodes.find(
+    (destinationCode) =>
+      destinationCode.code.toLowerCase() === normalizedOriginPort ||
+      destinationCode.name.toLowerCase() === normalizedOriginPort ||
+      `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+        normalizedOriginPort ||
+      normalizedOriginPort.startsWith(
+        `${destinationCode.code.toLowerCase()} - `
+      )
+  )
+  const originPortSelectValue =
+    selectedOriginPortCode?.code ?? originPort
+  const normalizedDischargePort = dischargePort.trim().toLowerCase()
+  const selectedDischargePortCode = availableDestinationCodes.find(
+    (destinationCode) =>
+      destinationCode.code.toLowerCase() === normalizedDischargePort ||
+      destinationCode.name.toLowerCase() === normalizedDischargePort ||
+      `${destinationCode.code} - ${destinationCode.name}`.toLowerCase() ===
+        normalizedDischargePort ||
+      normalizedDischargePort.startsWith(
+        `${destinationCode.code.toLowerCase()} - `
+      )
+  )
+  const dischargePortSelectValue =
+    selectedDischargePortCode?.code ?? dischargePort
 
   // Fetch GRNs based on completed status and mode query parameter
   const { data: grnsRes } = useQuery({
@@ -172,20 +232,6 @@ export default function ShipmentForm() {
     queryKey: ["flights"],
     queryFn: async () => parseFlightList(await fetchFlights()),
   })
-
-  const handleFlightNumberChange = (flightNumber: string) => {
-    const flight = flights.find((item) => item.flight_number === flightNumber)
-    setFlightNumber(flightNumber)
-    setAirlineShippingLine(flight?.airline ?? "")
-  }
-
-  const handleAirlineChange = (airline: string) => {
-    const currentFlightMatchesAirline = flights.some(
-      (item) => item.airline === airline && item.flight_number === flightNumber
-    )
-    setAirlineShippingLine(airline)
-    if (!currentFlightMatchesAirline) setFlightNumber("")
-  }
 
   const rawGrns = Array.isArray(grnsRes)
     ? grnsRes
@@ -553,7 +599,7 @@ export default function ShipmentForm() {
                 </Label>
                 <Select
                   value={airlineShippingLine}
-                  onValueChange={handleAirlineChange}
+                  onValueChange={setAirlineShippingLine}
                   disabled={
                     isLoadingFlights || isFlightsError || flights.length === 0
                   }
@@ -593,7 +639,7 @@ export default function ShipmentForm() {
                 </Label>
                 <Select
                   value={flightNumber}
-                  onValueChange={handleFlightNumberChange}
+                  onValueChange={setFlightNumber}
                   disabled={
                     isLoadingFlights || isFlightsError || flights.length === 0
                   }
@@ -613,20 +659,14 @@ export default function ShipmentForm() {
                     />
                   </SelectTrigger>
                   <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
-                    {flights
-                      .filter(
-                        (flight) =>
-                          !airlineShippingLine ||
-                          flight.airline === airlineShippingLine
-                      )
-                      .map((flight) => (
-                        <SelectItem
-                          key={flight.id}
-                          value={flight.flight_number}
-                        >
-                          {flight.flight_number}
-                        </SelectItem>
-                      ))}
+                    {flights.map((flight) => (
+                      <SelectItem
+                        key={flight.id}
+                        value={flight.flight_number}
+                      >
+                        {flight.flight_number}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 {isFlightsError && (
@@ -645,13 +685,48 @@ export default function ShipmentForm() {
                 >
                   Origin
                 </Label>
-                <Input
-                  id="origin"
-                  placeholder="Enter Origin"
-                  value={origin}
-                  onChange={(e) => setOrigin(e.target.value)}
-                  className={inputClass}
-                />
+                <Select
+                  value={originSelectValue}
+                  onValueChange={setOrigin}
+                  disabled={
+                    isLoadingDestinationCodes || isDestinationCodesError
+                  }
+                >
+                  <SelectTrigger
+                    id="origin"
+                    className={`${inputClass} w-full`}
+                  >
+                    <SelectValue
+                      placeholder={
+                        isLoadingDestinationCodes
+                          ? "Loading origins..."
+                          : "Select origin"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {origin &&
+                      !selectedOriginCode &&
+                      !isLoadingDestinationCodes && (
+                        <SelectItem value={origin}>
+                          {formatDestinationNames(origin, destinationCodes)}
+                        </SelectItem>
+                      )}
+                    {availableDestinationCodes.map((destinationCode) => (
+                      <SelectItem
+                        key={destinationCode.id}
+                        value={destinationCode.code}
+                      >
+                        {destinationCode.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isDestinationCodesError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    Failed to load destination codes.
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -787,13 +862,48 @@ export default function ShipmentForm() {
                 >
                   Shipping Line
                 </Label>
-                <Input
-                  id="shipping-line"
-                  placeholder="Enter Shipping Line"
+                <Select
                   value={airlineShippingLine}
-                  onChange={(e) => setAirlineShippingLine(e.target.value)}
-                  className={inputClass}
-                />
+                  onValueChange={setAirlineShippingLine}
+                  disabled={
+                    isLoadingVessels || isVesselsError || vessels.length === 0
+                  }
+                >
+                  <SelectTrigger
+                    id="shipping-line"
+                    className={`${inputClass} w-full`}
+                  >
+                    <SelectValue
+                      placeholder={
+                        isLoadingVessels
+                          ? "Loading shipping lines..."
+                          : vessels.length === 0 && !isVesselsError
+                            ? "No shipping lines available"
+                            : "Select shipping line"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {vessels.map((vessel) => {
+                      const vesselCodeName = `${vessel.code} - ${vessel.name}`
+                      return (
+                        <SelectItem
+                          key={vessel.id}
+                          value={vesselCodeName}
+                        >
+                          {vessel.local_agent}
+                        </SelectItem>
+                      )
+                    })}
+                  </SelectContent>
+                </Select>
+                {isVesselsError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {vesselsError instanceof Error
+                      ? vesselsError.message
+                      : "Failed to load vessels."}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -829,7 +939,7 @@ export default function ShipmentForm() {
                       const vesselCodeName = `${vessel.code} - ${vessel.name}`
                       return (
                         <SelectItem key={vessel.id} value={vesselCodeName}>
-                          {vesselCodeName}
+                          {vessel.name}
                         </SelectItem>
                       )
                     })}
@@ -867,13 +977,48 @@ export default function ShipmentForm() {
                 >
                   Origin Port
                 </Label>
-                <Input
-                  id="origin-port"
-                  placeholder="Enter Origin Port"
-                  value={originPort}
-                  onChange={(e) => setOriginPort(e.target.value)}
-                  className={inputClass}
-                />
+                <Select
+                  value={originPortSelectValue}
+                  onValueChange={setOriginPort}
+                  disabled={
+                    isLoadingDestinationCodes || isDestinationCodesError
+                  }
+                >
+                  <SelectTrigger id="origin-port" className={`${inputClass} w-full`}>
+                    <SelectValue
+                      placeholder={
+                        isLoadingDestinationCodes
+                          ? "Loading origin ports..."
+                          : "Select origin port"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {originPort &&
+                      !selectedOriginPortCode &&
+                      !isLoadingDestinationCodes && (
+                        <SelectItem value={originPort}>
+                          {formatDestinationNames(
+                            originPort,
+                            destinationCodes
+                          )}
+                        </SelectItem>
+                      )}
+                    {availableDestinationCodes.map((destinationCode) => (
+                      <SelectItem
+                        key={destinationCode.id}
+                        value={destinationCode.code}
+                      >
+                        {destinationCode.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isDestinationCodesError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    Failed to load destination codes.
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -883,13 +1028,48 @@ export default function ShipmentForm() {
                 >
                   Discharge Port
                 </Label>
-                <Input
-                  id="discharge-port"
-                  placeholder="Enter Discharge Port"
-                  value={dischargePort}
-                  onChange={(e) => setDischargePort(e.target.value)}
-                  className={inputClass}
-                />
+                <Select
+                  value={dischargePortSelectValue}
+                  onValueChange={setDischargePort}
+                  disabled={
+                    isLoadingDestinationCodes || isDestinationCodesError
+                  }
+                >
+                  <SelectTrigger id="discharge-port" className={`${inputClass} w-full`}>
+                    <SelectValue
+                      placeholder={
+                        isLoadingDestinationCodes
+                          ? "Loading discharge ports..."
+                          : "Select discharge port"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="border-zinc-700 bg-[#0A0A0A] text-zinc-100">
+                    {dischargePort &&
+                      !selectedDischargePortCode &&
+                      !isLoadingDestinationCodes && (
+                        <SelectItem value={dischargePort}>
+                          {formatDestinationNames(
+                            dischargePort,
+                            destinationCodes
+                          )}
+                        </SelectItem>
+                      )}
+                    {availableDestinationCodes.map((destinationCode) => (
+                      <SelectItem
+                        key={destinationCode.id}
+                        value={destinationCode.code}
+                      >
+                        {destinationCode.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {isDestinationCodesError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    Failed to load destination codes.
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">

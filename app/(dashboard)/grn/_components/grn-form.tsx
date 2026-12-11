@@ -326,17 +326,20 @@ export default function GoodsReceiveNoteForm() {
       actualDraft.width !== "" &&
       actualDraft.height !== "" &&
       actualDraft.total !== "" &&
-      actualDraft.weight !== "" &&
       Number(actualDraft.length) > 0 &&
       Number(actualDraft.width) > 0 &&
       Number(actualDraft.height) > 0 &&
-      Number(actualDraft.total) > 0 &&
-      Number(actualDraft.weight) > 0
+      Number(actualDraft.total) > 0
     )
   }, [actualDraft])
 
+  const isActualDraftAddable =
+    isActualDraftValid &&
+    actualDraft.weight !== "" &&
+    Number(actualDraft.weight) > 0
+
   const handleAddActualMeasurement = () => {
-    if (!isActualDraftValid) return
+    if (!isActualDraftAddable) return
 
     const cbm = getActualRowCbm(actualDraft)
     const volume = getActualRowTotalVolume(actualDraft)
@@ -1146,7 +1149,7 @@ export default function GoodsReceiveNoteForm() {
 
               <Button
                 onClick={handleAddActualMeasurement}
-                disabled={!isActualDraftValid}
+                disabled={!isActualDraftAddable}
                 className="mb-0.5 h-9 rounded-md"
               >
                 Add

@@ -69,6 +69,30 @@ export default function ClientForm() {
     }
   }
 
+  const renderClientTypeOption = (
+    clientType: (typeof CLIENT_TYPE_OPTIONS)[number],
+    className = "flex w-[200px] cursor-pointer items-center gap-2 self-start rounded-md border border-zinc-700 px-3 py-2 text-sm"
+  ) => (
+    <label key={clientType.id} className={className}>
+      <Checkbox
+        checked={clientTypes.includes(clientType.id)}
+        onCheckedChange={(checked) =>
+          setClientTypes((current) =>
+            checked
+              ? [...current, clientType.id]
+              : current.filter((id) => id !== clientType.id)
+          )
+        }
+      />
+      <Badge
+        variant="secondary"
+        className={getClientTypeBadgeClassName(clientType.name)}
+      >
+        {clientType.name}
+      </Badge>
+    </label>
+  )
+
   return (
     <form onSubmit={handleSave} className="mx-auto space-y-6">
       <div className="flex justify-end gap-3">
@@ -154,30 +178,20 @@ export default function ClientForm() {
             <Label className="text-xs font-medium text-foreground">
               Client Types *
             </Label>
-            <div className="flex flex-wrap gap-2">
-              {CLIENT_TYPE_OPTIONS.map((clientType) => (
-                <label
-                  key={clientType.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-700 px-3 py-2 text-sm"
-                >
-                  <Checkbox
-                    checked={clientTypes.includes(clientType.id)}
-                    onCheckedChange={(checked) =>
-                      setClientTypes((current) =>
-                        checked
-                          ? [...current, clientType.id]
-                          : current.filter((id) => id !== clientType.id)
-                      )
-                    }
-                  />
-                  <Badge
-                    variant="secondary"
-                    className={getClientTypeBadgeClassName(clientType.name)}
-                  >
-                    {clientType.name}
-                  </Badge>
-                </label>
-              ))}
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-2 rounded-md border border-zinc-700 p-2">
+                {CLIENT_TYPE_OPTIONS.slice(0, 2).map((clientType) =>
+                  renderClientTypeOption(
+                    clientType,
+                    "flex cursor-pointer items-center gap-2 px-2 py-2 text-sm"
+                  )
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                {CLIENT_TYPE_OPTIONS.slice(2).map((clientType) =>
+                  renderClientTypeOption(clientType)
+                )}
+              </div>
             </div>
           </div>
 

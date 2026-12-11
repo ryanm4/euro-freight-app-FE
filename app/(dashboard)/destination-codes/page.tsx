@@ -70,7 +70,7 @@ export default function DestinationCodesPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
+              {/* <TableHead>Type</TableHead> */}
               <TableHead>Code</TableHead>
               <TableHead>Name</TableHead>
               <TableHead className="w-36">Actions</TableHead>
@@ -88,7 +88,7 @@ export default function DestinationCodesPage() {
             ) : filteredCodes.length ? (
               filteredCodes.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell>{item.type}</TableCell>
+                  {/* <TableCell>{item.type}</TableCell> */}
                   <TableCell>{item.code}</TableCell>
                   <TableCell>{item.name}</TableCell>
                   <TableCell>

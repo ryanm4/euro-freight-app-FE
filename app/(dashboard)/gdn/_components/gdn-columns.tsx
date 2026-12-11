@@ -148,11 +148,11 @@ export const goodsDeliverNoteColumns = (
       header: "Vehicle No",
       cell: ({ row }) => <div>{row.original.vehicle_no ?? "N/A"}</div>,
     },
-    {
-      accessorKey: "transport_mode",
-      header: "Cargo Transport Mode",
-      cell: ({ row }) => <div>{row.original.transport_mode ?? "N/A"}</div>,
-    },
+    // {
+    //   accessorKey: "transport_mode",
+    //   header: "Cargo Transport Mode",
+    //   cell: ({ row }) => <div>{row.original.transport_mode ?? "N/A"}</div>,
+    // },
     {
       id: "destination",
       header: "Destination",
@@ -171,7 +171,7 @@ export const goodsDeliverNoteColumns = (
 
         return (
           <div>
-            {destination ? `${destination.code} - ${destination.name}` : shipTo}
+            {destination ? `${destination.name}` : shipTo}
           </div>
         )
       },

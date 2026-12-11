@@ -446,8 +446,13 @@ export default function GRNEdit() {
     )
   }, [actualDraft])
 
+  const isActualDraftAddable =
+    isActualDraftValid &&
+    actualDraft.weight !== "" &&
+    Number(actualDraft.weight) > 0
+
   const handleAddActualMeasurement = () => {
-    if (!isActualDraftValid) return
+    if (!isActualDraftAddable) return
 
     const cbm = getActualRowCbm(actualDraft)
     const volume = getActualRowTotalVolume(actualDraft)
@@ -1307,7 +1312,7 @@ export default function GRNEdit() {
 
                 <Button
                   onClick={handleAddActualMeasurement}
-                  disabled={!isActualDraftValid}
+                  disabled={!isActualDraftAddable}
                   className="mb-0.5 h-9 rounded-md"
                 >
                   Add

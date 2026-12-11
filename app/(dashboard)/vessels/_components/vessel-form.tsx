@@ -4,14 +4,24 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { fetchClients } from "@/lib/api/clients"
+import {
   createVessel,
   updateVessel,
   VesselPayload,
 } from "@/lib/api/vessels"
+import { CLIENT_LIST } from "@/modules/clients/types"
+import { hasClientType } from "@/modules/clients/utils"
 import { VESSEL_LIST } from "@/modules/vessels/types"
-import { useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
 const fieldClass =
@@ -25,6 +35,22 @@ export default function VesselForm({ vessel }: { vessel?: VESSEL_LIST }) {
   const [imoNo, setImoNo] = useState(vessel?.imo_no ?? "")
   const [localAgent, setLocalAgent] = useState(vessel?.local_agent ?? "")
   const [isSaving, setIsSaving] = useState(false)
+
+  const {
+    data: clientsResponse,
+    isLoading: isLoadingClients,
+    isError: isClientsError,
+  } = useQuery({
+    queryKey: ["clients"],
+    queryFn: fetchClients,
+  })
+
+  const agents = useMemo(() => {
+    const clients: CLIENT_LIST[] = Array.isArray(clientsResponse)
+      ? clientsResponse
+      : (clientsResponse?.data ?? [])
+    return clients.filter((client) => hasClientType(client, "Agent"))
+  }, [clientsResponse])
 
   return (
     <form
@@ -136,14 +162,38 @@ export default function VesselForm({ vessel }: { vessel?: VESSEL_LIST }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="vessel-local-agent">Local Agent *</Label>
-            <Input
-              id="vessel-local-agent"
+            <Select
               value={localAgent}
-              onChange={(event) => setLocalAgent(event.target.value)}
-              placeholder="Example local agent"
-              required
-              className={fieldClass}
-            />
+              onValueChange={setLocalAgent}
+              disabled={isLoadingClients || isClientsError}
+            >
+              <SelectTrigger id="vessel-local-agent" className={fieldClass}>
+                <SelectValue
+                  placeholder={
+                    isLoadingClients
+                      ? "Loading local agents..."
+                      : "Select local agent"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent className="border-zinc-700 bg-neutral-900 text-zinc-100">
+                {vessel &&
+                  localAgent &&
+                  !agents.some((agent) => agent.name === localAgent) && (
+                    <SelectItem value={localAgent}>{localAgent}</SelectItem>
+                  )}
+                {agents.map((agent) => (
+                  <SelectItem key={agent.id} value={agent.name}>
+                    {agent.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {isClientsError && (
+              <p role="alert" className="text-xs text-destructive">
+                Failed to load local agents.
+              </p>
+            )}
           </div>
         </div>
       </section>
